@@ -155,7 +155,7 @@
               "<strong>" +
               App.esc(a.fullName) +
               "</strong>" +
-              (me && me.id === a.id ? ' <span class="muted small">(bạn)</span>' : "") +
+              (me && me.id === a.id ? ' <span class="muted small">(tài khoản đang dùng)</span>' : "") +
               (a.mustChangePassword
                 ? '<br><span class="small muted">Chờ đổi mật khẩu lần đầu</span>'
                 : "")
@@ -350,7 +350,7 @@
       message:
         "Mật khẩu hiện tại của " +
         account.fullName +
-        " sẽ không dùng được nữa. Hệ thống tạo một mật khẩu tạm để bạn chuyển cho người dùng.",
+        " sẽ không dùng được nữa. Hệ thống tạo một mật khẩu tạm để chuyển cho người dùng.",
       confirmLabel: "Đặt lại",
     }).then(function (ok) {
       if (!ok) return;

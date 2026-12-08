@@ -12,7 +12,7 @@
     if (!task) {
       App.notFound({
         title: "Không tìm thấy nhiệm vụ",
-        text: "Nhiệm vụ bạn mở không tồn tại hoặc đường dẫn bị thiếu mã.",
+        text: "Nhiệm vụ cần mở không tồn tại hoặc đường dẫn bị thiếu mã.",
         href: "tasks.html",
         linkLabel: "Về danh sách nhiệm vụ",
       });

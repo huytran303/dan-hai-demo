@@ -1135,7 +1135,7 @@
       emptyState({
         icon: "file",
         title: opts.title || "Không tìm thấy mục này",
-        text: opts.text || "Mục bạn mở không tồn tại hoặc đã bị xóa.",
+        text: opts.text || "Mục cần mở không tồn tại hoặc đã bị xóa.",
         action:
           '<a class="btn" href="' +
           esc(opts.href || "overview.html") +
@@ -1998,7 +1998,7 @@
     shell.querySelector("#demo-reset").addEventListener("click", function () {
       confirmDialog({
         title: "Khôi phục dữ liệu mẫu",
-        message: "Mọi thay đổi bạn đã nhập trong bản mẫu sẽ bị xóa và dữ liệu trở về ban đầu.",
+        message: "Mọi thay đổi đã nhập trong bản mẫu sẽ bị xóa và dữ liệu trở về ban đầu.",
         confirmLabel: "Khôi phục",
         danger: true,
       }).then(function (ok) {

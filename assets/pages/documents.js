@@ -189,7 +189,7 @@
       ],
       empty: {
         title: "Không có văn bản nào phù hợp",
-        text: "Thử bỏ bớt điều kiện lọc hoặc chọn tab khác.",
+        text: "Thử bỏ bớt điều kiện lọc hoặc chọn nhóm văn bản khác.",
       },
     });
 

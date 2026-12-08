@@ -587,7 +587,7 @@
     if (!p) {
       App.notFound({
         title: "Không tìm thấy đơn",
-        text: "Đơn bạn mở không có trong sổ đơn thư hoặc liên kết bị thiếu mã đơn.",
+        text: "Đơn cần mở không có trong sổ đơn thư hoặc liên kết bị thiếu mã đơn.",
         href: "petitions.html",
         linkLabel: "Về sổ đơn thư",
       });

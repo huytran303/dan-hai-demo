@@ -867,7 +867,7 @@
             id: "pg10",
             at: "2027-03-15T16:00",
             percent: 15,
-            note: "Đã scan xong hồ sơ năm 2020 và 2021.",
+            note: "Đã quét xong hồ sơ năm 2020 và 2021.",
             enteredBy: HOA,
           },
         ],

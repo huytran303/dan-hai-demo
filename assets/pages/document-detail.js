@@ -37,7 +37,7 @@
     if (!doc) {
       App.notFound({
         title: "Không tìm thấy văn bản",
-        text: "Văn bản bạn mở không có trong sổ hoặc đường dẫn bị thiếu mã.",
+        text: "Văn bản cần mở không có trong sổ hoặc đường dẫn bị thiếu mã.",
         href: "documents.html",
         linkLabel: "Về sổ văn bản",
       });
