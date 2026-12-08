@@ -177,6 +177,13 @@ label[for] {
   outline-offset: 2px;
 }
 
+/* Bordered text controls: the ring sits on the border, so there is one line, not two. */
+input:not([type="checkbox"], [type="radio"]):focus-visible,
+textarea:focus-visible,
+.cs-trigger:focus-visible {
+  outline-offset: -1px;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -299,7 +306,7 @@ time,
 
 .nav {
   flex: 1;
-  padding: 8px;
+  padding: 8px 0;
 }
 
 .nav ul {
@@ -309,7 +316,7 @@ time,
 }
 
 .nav-group-label {
-  margin: 16px 12px 4px;
+  margin: 16px 20px 4px;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-gold-app);
@@ -320,8 +327,7 @@ time,
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
+  padding: 8px 20px;
   color: var(--color-shell-text-app);
   text-decoration: none;
   transition: background-color 150ms ease;
@@ -335,8 +341,11 @@ time,
 .nav-item[aria-current="page"] {
   background: var(--color-shell-hover-app);
   color: var(--color-bg-app);
-  font-weight: 500;
-  box-shadow: inset 3px 0 0 var(--color-gold-app);
+  font-weight: 700;
+}
+
+.nav-item[aria-current="page"] .icon {
+  color: var(--color-gold-app);
 }
 
 .nav-item:focus-visible {
