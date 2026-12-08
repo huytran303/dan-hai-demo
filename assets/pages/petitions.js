@@ -20,9 +20,21 @@
       .toLowerCase();
   }
 
-  /** Trả về trạng thái hiển thị của một đơn (đóng hồ sơ được coi như hoàn thành). */
+  /**
+   * Trả về trạng thái hiển thị của một đơn (đóng hồ sơ được coi như hoàn thành); đơn đang mở đã
+   * chuyển cho cơ quan ngoài xã → "forwarded", như ứng dụng.
+   */
   function statusOf(p) {
+    if (p.handlingBody && !p.closedDate) return "forwarded";
     return App.getTaskStatus({ deadline: p.deadline, completedAt: p.closedDate });
+  }
+
+  /** Trả về HTML huy hiệu tình trạng của một đơn. */
+  function badgeOf(p) {
+    var st = statusOf(p);
+    return st === "forwarded"
+      ? App.statusBadge("noDeadline", "Đã chuyển ngoài xã")
+      : App.petitionBadge(st);
   }
 
   /** Trả về nơi đang xử lý đơn: cơ quan ngoài xã nếu đã chuyển ra ngoài, nếu không là đơn vị. */
@@ -105,9 +117,12 @@
         var st = statusOf(p);
         if (f.status === "open" && p.closedDate) return false;
         if (f.status === "closed" && !p.closedDate) return false;
-        if (f.status === "overdue" && st !== "overdue") return false;
-        if (f.status === "dueSoon" && st !== "dueSoon" && st !== "dueToday") return false;
         if (f.status === "duplicate" && !p.duplicateOfId) return false;
+        if (
+          ["open", "closed", "duplicate", ""].indexOf(f.status) < 0 &&
+          st !== f.status
+        )
+          return false;
         return true;
       })
       .sort(function (a, b) {
@@ -134,7 +149,7 @@
     {
       key: "receivedDate",
       label: "Ngày nhận",
-      className: "num",
+      className: "center nowrap",
       render: function (p) {
         return esc(App.fmtDate(p.receivedDate));
       },
@@ -183,7 +198,7 @@
     {
       key: "deadline",
       label: "Hạn giải quyết",
-      className: "num",
+      className: "center",
       render: function (p) {
         var ext = (p.extensions || []).length;
         return (
@@ -199,17 +214,19 @@
     {
       key: "left",
       label: "Còn lại",
-      className: "nowrap",
+      className: "center nowrap",
       render: function (p) {
+        if (p.closedDate || statusOf(p) === "forwarded") return "";
         return esc(App.daysLeftText({ deadline: p.deadline, completedAt: p.closedDate }));
       },
     },
     {
       key: "status",
       label: "Tình trạng",
+      className: "nowrap",
       render: function (p) {
         return (
-          App.petitionBadge(statusOf(p)) +
+          badgeOf(p) +
           (p.closedDate
             ? '<div class="muted small tabular">Đóng ' + esc(App.fmtDate(p.closedDate)) + "</div>"
             : "")
@@ -221,11 +238,7 @@
   /** Vẽ lại bảng theo bộ lọc và cập nhật dòng đếm kết quả. */
   function render() {
     var rows = filteredRows();
-    var total = App.store.get().petitions.length;
-    document.getElementById("result-count").textContent =
-      rows.length === total
-        ? total + " đơn trong sổ."
-        : "Tìm thấy " + rows.length + " trên " + total + " đơn.";
+    document.getElementById("result-count").textContent = rows.length + " đơn";
     table.update(rows);
   }
 
@@ -491,9 +504,13 @@
     document.querySelectorAll("[data-icon]").forEach(function (el) {
       el.innerHTML = App.icon(el.getAttribute("data-icon"));
     });
+    document.getElementById("export").insertAdjacentHTML("afterbegin", App.icon("download"));
+    document.querySelector("[data-filter-toggle]").insertAdjacentHTML("afterbegin", App.icon("filter"));
+    var receive = document.getElementById("receive");
+    if (receive) receive.insertAdjacentHTML("afterbegin", App.icon("plus"));
     var typeSel = document.getElementById("f-type");
     typeSel.innerHTML =
-      '<option value="">Tất cả loại</option>' +
+      '<option value="">Tất cả</option>' +
       TYPES.map(function (t) {
         return '<option value="' + t + '">' + esc(App.label("petitionType", t)) + "</option>";
       }).join("");
@@ -509,11 +526,7 @@
       rows: [],
       pageSize: 10,
       caption: "Sổ đơn thư",
-      empty: {
-        title: "Không có đơn nào phù hợp",
-        text: "Thử bỏ bớt điều kiện lọc hoặc đổi khoảng ngày tiếp nhận.",
-        action: '<button type="button" class="btn" data-clear-filters>Xóa lọc</button>',
-      },
+      empty: { icon: "search", title: "Không có dữ liệu phù hợp" },
     });
 
     /** Xóa mọi điều kiện lọc và vẽ lại. */
@@ -528,13 +541,14 @@
       render();
     }
 
-    ["f-search", "f-from", "f-to", "f-type", "f-status"].forEach(function (id) {
-      var el = document.getElementById(id);
-      el.addEventListener(el.tagName === "SELECT" ? "change" : "input", render);
+    var filterForm = document.getElementById("pet-filters");
+    filterForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      render();
     });
-    document.getElementById("f-clear").addEventListener("click", clearFilters);
-    document.getElementById("page").addEventListener("click", function (e) {
-      if (e.target.closest("[data-clear-filters]")) clearFilters();
+    filterForm.addEventListener("reset", function (e) {
+      e.preventDefault();
+      clearFilters();
     });
     document.getElementById("export").addEventListener("click", exportCsv);
 

@@ -40,7 +40,7 @@
       {
         key: "deadline",
         label: "Hạn",
-        className: "num",
+        className: "center nowrap",
         render: function (t) {
           return '<time datetime="' + esc(t.deadline) + '">' + App.fmtDate(t.deadline) + "</time>";
         },
@@ -48,7 +48,7 @@
       {
         key: "days",
         label: "Số ngày",
-        className: "num",
+        className: "center nowrap",
         render: function (t) {
           return esc(App.daysLeftText(t));
         },
@@ -56,6 +56,7 @@
       {
         key: "status",
         label: "Trạng thái",
+        className: "center nowrap",
         render: function (t) {
           return App.statusBadge(App.getTaskStatus(t));
         },
@@ -74,16 +75,17 @@
   function statsHtml(counts) {
     return App.STATUSES.map(function (s) {
       return (
-        '<a class="stat" href="tasks.html?status=' +
+        '<a class="stat stat-row" href="tasks.html?status=' +
         s.key +
-        '"><span class="stat-label stat-status ' +
+        '"><span class="stat-icon ' +
         s.cls +
         '">' +
         App.icon(s.icon) +
+        '</span><span class="stat-text"><span class="stat-label">' +
         esc(s.label) +
         '</span><span class="stat-value">' +
         (counts[s.key] || 0) +
-        '</span><span class="visually-hidden">nhiệm vụ, xem danh sách</span></a>'
+        '</span></span><span class="visually-hidden">nhiệm vụ, xem danh sách</span></a>'
       );
     }).join("");
   }
@@ -113,96 +115,57 @@
   }
 
   /**
-   * Trả về HTML danh sách lịch công tác của một ngày, sắp theo giờ.
+   * Trả về HTML thẻ "Lịch hôm nay": các mục lịch của ngày demo, sắp theo giờ (mục cả ngày lên đầu),
+   * kèm liên kết sang lịch cả tuần như trong ứng dụng.
    *
-   * Ngày không có lịch → dòng "Không có lịch công tác".
+   * Hôm nay không có lịch → dòng "Hôm nay chưa có lịch công tác."
    */
-  function dayAgenda(date, heading) {
+  function todayAgenda() {
+    var date = App.TODAY;
     var entries = App.store
       .get()
       .schedule.filter(function (s) {
         return s.date === date;
       })
       .sort(function (a, b) {
-        return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+        var x = a.time || "";
+        var y = b.time || "";
+        return x < y ? -1 : x > y ? 1 : 0;
       });
     var body = entries.length
       ? '<ul class="agenda">' +
         entries
           .map(function (s) {
             return (
-              '<li><time class="agenda-time" datetime="' +
-              esc(s.date + "T" + s.time) +
-              '">' +
-              esc(s.time) +
-              (s.endTime ? "–" + esc(s.endTime) : "") +
-              '</time><div class="agenda-body"><strong>' +
+              '<li><span class="agenda-time tabular">' +
+              esc(s.time || "Cả ngày") +
+              '</span><div class="agenda-body"><strong>' +
               esc(s.content) +
               "</strong>" +
               (s.place ? '<span class="muted small">Địa điểm: ' + esc(s.place) + "</span>" : "") +
               (s.chair ? '<span class="muted small">Chủ trì: ' + esc(s.chair) + "</span>" : "") +
+              (s.participants
+                ? '<span class="muted small">Thành phần: ' + esc(s.participants) + "</span>"
+                : "") +
               "</div></li>"
             );
           })
           .join("") +
         "</ul>"
-      : '<p class="muted">Không có lịch công tác.</p>';
+      : '<p class="muted">Hôm nay chưa có lịch công tác.</p>';
     return (
-      '<section class="card"><div class="card-header"><h2 class="section-title">' +
-      esc(heading) +
-      ' <span class="muted tabular">' +
-      esc(App.fmtDay(date)) +
-      "</span></h2></div>" +
+      '<section class="card"><div class="card-header"><h2 class="section-title">Lịch hôm nay ' +
+      '<span class="muted tabular" style="font-weight:400">' +
+      esc(App.fmtDate(date)) +
+      '</span></h2><a href="schedule.html">Xem lịch công tác cả tuần</a></div>' +
       body +
       "</section>"
     );
   }
 
   /**
-   * Trả về HTML thẻ đề nghị gia hạn chờ duyệt, chỉ cho vai trò được duyệt (Văn phòng, quản trị).
-   *
-   * Vì sao: đánh dấu `data-requires="edit"` để cơ chế chung gỡ thẻ khi vai trò chỉ xem.
-   *
-   * Không có đề nghị nào → chuỗi rỗng (không hiện thẻ).
-   */
-  function extensionsHtml(tasks) {
-    var pending = [];
-    tasks.forEach(function (t) {
-      (t.extensions || []).forEach(function (x) {
-        if (x.status === "pending") pending.push({ task: t, ext: x });
-      });
-    });
-    if (!pending.length) return "";
-    return (
-      '<section class="card" data-requires="edit" aria-labelledby="ext-title">' +
-      '<div class="card-header"><h2 class="section-title" id="ext-title">Đề nghị gia hạn chờ duyệt <span class="muted tabular">(' +
-      pending.length +
-      ")</span></h2></div>" +
-      '<ul class="ext-list">' +
-      pending
-        .map(function (p) {
-          return (
-            '<li><a href="task-detail.html?id=' +
-            encodeURIComponent(p.task.id) +
-            '">' +
-            esc(p.task.content) +
-            '</a><span class="muted small tabular">' +
-            esc(App.unitName(p.task.leadUnitId)) +
-            ". Hạn " +
-            App.fmtDate(p.ext.previousDeadline) +
-            " → đề nghị " +
-            App.fmtDate(p.ext.newDeadline) +
-            "</span></li>"
-          );
-        })
-        .join("") +
-      "</ul></section>"
-    );
-  }
-
-  /**
-   * Dựng trang tổng quan: số nhiệm vụ theo trạng thái, bảng quá hạn, bảng đến hạn và sắp đến
-   * hạn, đề nghị gia hạn chờ duyệt (Văn phòng), lịch công tác hôm nay và ngày làm việc kế tiếp.
+   * Dựng trang tổng quan như ứng dụng: số nhiệm vụ theo trạng thái, bảng quá hạn, bảng đến hạn và
+   * sắp đến hạn, lịch công tác hôm nay.
    *
    * Vì sao: trạng thái suy ra từ `App.getTaskStatus` tại ngày demo, nên số liệu luôn khớp với
    * danh sách nhiệm vụ và đổi ngay khi trang khác nộp sản phẩm hoặc gia hạn.
@@ -223,14 +186,11 @@
     });
     overdue.sort(byDeadline);
     dueSoon.sort(byDeadline);
-    // Ngày làm việc kế tiếp: bỏ qua thứ Bảy, Chủ nhật và ngày nghỉ lễ quản trị viên đã nhập.
-    var nextDay = App.addWorkingDays(App.TODAY, 1);
 
     page.innerHTML =
       '<section aria-labelledby="stats-title"><h2 class="visually-hidden" id="stats-title">Số nhiệm vụ theo trạng thái</h2><div class="stats overview-stats">' +
       statsHtml(counts) +
       "</div></section>" +
-      extensionsHtml(tasks) +
       tableCard("overdue-table", "Nhiệm vụ quá hạn", overdue.length, "tasks.html?status=overdue") +
       tableCard(
         "due-table",
@@ -238,11 +198,7 @@
         dueSoon.length,
         "tasks.html?status=dueToday,dueSoon",
       ) +
-      '<div class="grid">' +
-      dayAgenda(App.TODAY, "Lịch hôm nay") +
-      dayAgenda(nextDay, "Ngày làm việc tiếp theo") +
-      "</div>" +
-      '<p><a href="schedule.html">Xem lịch công tác cả tuần</a></p>';
+      todayAgenda();
 
     App.renderTable(document.getElementById("overdue-table"), {
       columns: taskColumns(),
@@ -252,7 +208,6 @@
       empty: {
         icon: "circle-check",
         title: "Không có nhiệm vụ quá hạn",
-        text: "Mọi nhiệm vụ có hạn đều đang trong thời hạn hoặc đã hoàn thành.",
       },
     });
     App.renderTable(document.getElementById("due-table"), {

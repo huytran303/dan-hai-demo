@@ -1565,6 +1565,40 @@
         place: "Trụ sở Công an xã",
       },
     ],
+    // Logged AI extraction calls for the "Chi phí AI" settings card (invented figures; amounts
+    // in VND at 26,200 VND per USD).
+    aiCalls: [
+      {
+        at: "2027-03-16T15:40",
+        by: "Phan Anh Tuấn",
+        documentId: "d23",
+        model: "claude-opus-5-5",
+        tokensIn: 6300,
+        tokensOut: 2450,
+        usd: 0.0742,
+        result: "ok",
+      },
+      {
+        at: "2027-02-27T09:12",
+        by: "Phan Anh Tuấn",
+        documentId: "d01",
+        model: "claude-opus-5-5",
+        tokensIn: 6100,
+        tokensOut: 16000,
+        usd: 0.3444,
+        result: "truncated",
+      },
+      {
+        at: "2027-02-27T09:20",
+        by: "Phan Anh Tuấn",
+        documentId: "d01",
+        model: "claude-opus-5-5",
+        tokensIn: 6100,
+        tokensOut: 2300,
+        usd: 0.0704,
+        result: "ok",
+      },
+    ],
     program: {
       year: 2027,
       items: [

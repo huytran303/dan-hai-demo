@@ -11,8 +11,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
     />
-    <link rel="stylesheet" href="assets/app.css?v=4" />
-    <link rel="stylesheet" href="assets/pages/schedule.css?v=4" />
+    <link rel="stylesheet" href="assets/app.css?v=5" />
+    <link rel="stylesheet" href="assets/pages/schedule.css?v=5" />
   </head>
   <body data-page="schedule" data-title="Lịch công tác">
     <main id="page">
@@ -34,9 +34,11 @@
         </div>
       </div>
 
-      <section class="card card-flush no-print" aria-labelledby="week-title">
-        <div id="week-table" class="week-table"></div>
-        <div id="week-list" class="week-list"></div>
+      <p id="week-empty" class="muted no-print" role="status" hidden>
+        Chưa có lịch công tác trong tuần.
+      </p>
+      <section class="card card-flush schedule-card no-print" aria-labelledby="week-title">
+        <div id="week-table"></div>
       </section>
 
       <div id="print-doc" class="print-only print-doc"></div>
@@ -56,7 +58,7 @@
           <div class="dialog-body">
             <div class="form-grid">
               <div class="field span-2">
-                <label for="f-date">Ngày <span class="req" aria-hidden="true">*</span></label>
+                <label for="f-date">Ngày</label>
                 <input
                   id="f-date"
                   name="date"
@@ -66,34 +68,12 @@
                 />
                 <p id="f-date-error" class="error" hidden></p>
               </div>
-              <div class="field">
-                <label for="f-time"
-                  >Giờ bắt đầu <span class="req" aria-hidden="true">*</span></label
-                >
-                <input
-                  id="f-time"
-                  name="time"
-                  type="time"
-                  required
-                  aria-describedby="f-time-error"
-                />
-                <p id="f-time-error" class="error" hidden></p>
-              </div>
-              <div class="field">
-                <label for="f-end">Giờ kết thúc</label>
-                <input
-                  id="f-end"
-                  name="endTime"
-                  type="time"
-                  aria-describedby="f-end-help f-end-error"
-                />
-                <p id="f-end-help" class="help">Không bắt buộc.</p>
-                <p id="f-end-error" class="error" hidden></p>
+              <div class="field span-2">
+                <label for="f-time">Thời gian</label>
+                <input id="f-time" name="time" type="time" />
               </div>
               <div class="field span-2">
-                <label for="f-content"
-                  >Nội dung <span class="req" aria-hidden="true">*</span></label
-                >
+                <label for="f-content">Nội dung</label>
                 <textarea
                   id="f-content"
                   name="content"
@@ -111,17 +91,11 @@
                   name="chair"
                   type="text"
                   autocomplete="off"
-                  placeholder="Ví dụ: Đ/c Bí thư Đảng ủy…"
                 />
               </div>
               <div class="field span-2">
                 <label for="f-participants">Thành phần</label>
-                <textarea
-                  id="f-participants"
-                  name="participants"
-                  rows="2"
-                  autocomplete="off"
-                ></textarea>
+                <input id="f-participants" name="participants" type="text" autocomplete="off" />
               </div>
               <div class="field span-2">
                 <label for="f-place">Địa điểm</label>
@@ -131,13 +105,13 @@
           </div>
           <div class="dialog-footer">
             <button type="button" class="btn" data-dialog-close>Hủy</button>
-            <button type="submit" class="btn btn-primary" id="entry-submit">Lưu lịch</button>
+            <button type="submit" class="btn btn-primary" id="entry-submit">Lưu</button>
           </div>
         </form>
       </dialog>
     </main>
-    <script src="assets/data.js?v=4"></script>
-    <script src="assets/app.js?v=4"></script>
-    <script src="assets/pages/schedule.js?v=4"></script>
+    <script src="assets/data.js?v=5"></script>
+    <script src="assets/app.js?v=5"></script>
+    <script src="assets/pages/schedule.js?v=5"></script>
   </body>
 </html>

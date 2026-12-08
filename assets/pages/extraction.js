@@ -1,4 +1,4 @@
-/* Page script of extraction.html?id=: review the AI draft tasks of a document (flow 3). */
+/* Page script of extraction.html?id=: review the AI draft tasks of a document, as in the app. */
 (function () {
   "use strict";
 
@@ -8,6 +8,7 @@
   var doc = null;
   var ext = null;
   var selectedId = null;
+  var assigned = "";
 
   /** Trả về bản trích xuất của văn bản đang mở, hoặc `null` nếu AI chưa đọc. */
   function findExtraction() {
@@ -16,19 +17,6 @@
         return e.documentId === doc.id;
       })[0] || null
     );
-  }
-
-  /**
-   * Chuẩn hóa các bản nháp lần đầu mở: thêm trạng thái rà soát và chế độ lặp lại đề xuất.
-   *
-   * Vì sao: dữ liệu trích xuất chỉ có đề xuất của AI; trạng thái chấp nhận, bỏ và phần đã sửa
-   * được lưu ngay trên bản nháp để quay lại trang vẫn còn.
-   */
-  function prepareDrafts() {
-    ext.tasks.forEach(function (d) {
-      if (!d.state) d.state = "pending";
-      if (d.recurrence === undefined) d.recurrence = d.suggestedRecurrence || null;
-    });
   }
 
   /** Dựng trang rà soát; mã văn bản không có → "không tìm thấy". */
@@ -44,26 +32,26 @@
       return;
     }
     ext = findExtraction();
+    // Ngày giao mặc định là ngày ban hành, trừ khi ngày đó ở tương lai (như ứng dụng).
+    assigned = doc.issueDate && doc.issueDate <= App.TODAY ? doc.issueDate : App.TODAY;
     var page = document.getElementById("page");
-    page.innerHTML = headerHtml() + '<div id="ex-body"></div>';
+    page.innerHTML = headerHtml() + '<div id="ex-body" class="stack"></div>';
     if (ext) {
       renderBody();
       return;
     }
-    // Giả lập thời gian AI đọc văn bản lần đầu.
+    // Giả lập thời gian AI đọc văn bản khi mở thẳng trang này.
     document.getElementById("ex-body").innerHTML =
       '<div class="card ex-reading" role="status">' +
       App.icon("loader-circle", { className: "ex-spin" }) +
-      '<div><strong>Đang đọc văn bản…</strong><p class="muted">AI đang tìm nhiệm vụ, đơn vị và thời hạn trong ' +
-      esc(doc.fileName || "văn bản " + doc.number) +
-      ".</p></div></div>";
+      '<div><strong>Đang đọc văn bản…</strong><p class="muted">AI đang tìm nhiệm vụ, đơn vị và thời hạn. Việc này có thể mất một lúc.</p></div></div>';
     setTimeout(function () {
       ext = App.simulateExtraction(doc.id);
       renderBody();
     }, READING_MS);
   }
 
-  /** Trả về HTML phần đầu trang: tên văn bản và liên kết quay lại. */
+  /** Trả về HTML phần đầu trang: tên văn bản, trích yếu và nút quay lại. */
   function headerHtml() {
     return (
       '<div class="page-header"><div><h2>' +
@@ -81,72 +69,135 @@
     );
   }
 
-  /** Vẽ phần thân: trạng thái đã xác nhận, hoặc hai khung văn bản gốc và bản nháp. */
+  /** Vẽ phần thân: thông báo đã xác nhận hoặc đã bỏ, hoặc phần rà soát. */
   function renderBody() {
     var body = document.getElementById("ex-body");
-    if (ext.status === "confirmed") {
+    if (ext.status === "confirmed" || ext.status === "discarded") {
+      var by = ext.confirmedBy || ext.decidedBy || "";
       body.innerHTML =
         '<div class="card">' +
         App.emptyState({
-          icon: "circle-check",
-          title: "Bản trích xuất này đã được xác nhận",
+          icon: "check",
+          title:
+            ext.status === "confirmed"
+              ? "Bản trích xuất này đã được xác nhận"
+              : "Bản trích xuất này đã bị bỏ",
           text:
-            (ext.confirmedBy ? ext.confirmedBy + " đã xác nhận lúc " : "Đã xác nhận lúc ") +
-            App.fmtDateTime(ext.confirmedAt || ext.createdAt) +
+            by +
+            " · " +
+            App.fmtDateTime(ext.confirmedAt || ext.decidedAt || ext.createdAt) +
             ". Các nhiệm vụ đã tạo nằm ở trang văn bản.",
-          action:
-            '<a class="btn" href="document-detail.html?id=' +
-            encodeURIComponent(doc.id) +
-            '">Xem nhiệm vụ của văn bản</a>',
         }) +
         "</div>";
       return;
     }
-    prepareDrafts();
     var existing = App.store.get().tasks.filter(function (t) {
       return t.documentId === doc.id;
     }).length;
+    var write = App.canEdit();
     body.innerHTML =
-      '<div class="stack">' +
       '<p class="notice">' +
-      App.icon("info") +
+      App.icon("search") +
       "<span>AI đã đọc văn bản lúc " +
       esc(App.fmtDateTime(ext.createdAt)) +
-      ". Chưa có nhiệm vụ nào được tạo: chấp nhận, sửa hoặc bỏ từng bản nháp, rồi bấm xác nhận." +
+      ". Chưa có nhiệm vụ nào được tạo: sửa hoặc bỏ từng bản nháp, rồi bấm xác nhận." +
       (existing
         ? " Văn bản đã có " + existing + " nhiệm vụ nhập trước đó; kiểm tra để không tạo trùng."
         : "") +
       "</span></p>" +
-      '<div class="tabs ex-tabs" id="ex-tabs" aria-label="Khung hiển thị">' +
+      metaHtml(write) +
+      '<div class="tabs ex-tabs" id="ex-tabs" aria-label="Rà soát bản trích xuất">' +
       '<button class="tab" data-tab="drafts" aria-selected="true">Bản nháp nhiệm vụ</button>' +
       '<button class="tab" data-tab="source">Văn bản gốc</button></div>' +
       '<div class="split ex-split" id="ex-split" data-show="drafts">' +
       '<section class="pane card" id="pane-source" aria-labelledby="source-title">' +
-      '<div class="card-header"><h2 class="section-title" id="source-title">Văn bản gốc</h2>' +
-      (doc.fileName
-        ? '<span class="small muted wrap-anywhere">' +
-          App.icon("paperclip") +
-          " " +
-          esc(doc.fileName) +
-          "</span>"
-        : "") +
-      '</div><div class="source-text" id="source-text"></div></section>' +
-      '<section class="pane" id="pane-drafts" aria-labelledby="drafts-title">' +
-      '<div class="card-header"><h2 class="section-title" id="drafts-title">Bản nháp nhiệm vụ</h2>' +
-      '<button type="button" class="btn btn-sm" id="add-draft">' +
-      App.icon("plus") +
-      "Thêm bản nháp</button></div>" +
-      '<div class="stack" id="draft-list"></div>' +
-      '<div class="ex-confirm card" id="confirm-bar"></div>' +
-      "</section></div></div>";
+      '<div class="card-header"><h2 class="section-title" id="source-title">Văn bản gốc</h2></div>' +
+      '<div class="source-text" id="source-text"></div></section>' +
+      '<div class="pane stack" id="pane-drafts"><fieldset class="stack ex-fieldset"' +
+      (write ? "" : " disabled") +
+      '><section class="card" aria-labelledby="drafts-title"><div class="card-header"><h2 class="section-title" id="drafts-title"></h2></div>' +
+      '<div class="field ex-assigned"><label for="ex-assigned">Ngày giao</label><input type="date" id="ex-assigned" required max="' +
+      App.TODAY +
+      '" value="' +
+      esc(assigned) +
+      '"></div></section>' +
+      '<div class="stack" id="draft-list"></div></fieldset>' +
+      (write ? '<div class="ex-confirm card" id="confirm-bar"></div>' : "") +
+      "</div></div>";
 
     var split = document.getElementById("ex-split");
     App.tabs(document.getElementById("ex-tabs"), function (key) {
       split.dataset.show = key;
     });
+    document.getElementById("ex-assigned").addEventListener("change", function (e) {
+      assigned = e.target.value;
+    });
+    var fill = document.getElementById("meta-fill");
+    if (fill) {
+      fill.addEventListener("click", function () {
+        doc.signer = ext.metadata.signer;
+        if (!App.store.save()) return;
+        App.toast("Đã lưu thông tin văn bản.");
+        renderBody();
+      });
+    }
     wireDrafts();
     if (!selectedId && ext.tasks[0]) selectedId = ext.tasks[0].id;
     renderDrafts();
+  }
+
+  /**
+   * Trả về HTML thẻ "Thông tin văn bản AI đọc được": giá trị AI đọc, so với văn bản đang lưu.
+   *
+   * Như ứng dụng: trường đã có giá trị chỉ ghi "Khớp" hoặc "Khác với văn bản"; người ký còn trống
+   * thì có nút "Điền vào văn bản". Bản mẫu coi AI đọc đúng các trường đã nhập, trừ người ký.
+   */
+  function metaHtml(write) {
+    if (!ext.metadata) {
+      ext.metadata = {
+        number: doc.number,
+        issueDate: doc.issueDate,
+        issuingBody: doc.issuingBody,
+        signer: doc.signer || "Nguyễn Văn Thắng",
+        summary: doc.summary,
+        type: doc.type,
+      };
+    }
+    var m = ext.metadata;
+    var rows = [
+      ["Số, ký hiệu", m.number, doc.number],
+      ["Ngày ban hành", m.issueDate && App.fmtDate(m.issueDate), doc.issueDate && App.fmtDate(doc.issueDate)],
+      ["Cơ quan ban hành", m.issuingBody, doc.issuingBody],
+      ["Người ký", m.signer, doc.signer, true],
+      ["Trích yếu", m.summary, doc.summary],
+      ["Loại văn bản", App.label("docType", m.type), App.label("docType", doc.type)],
+    ];
+    return (
+      '<section class="card" aria-labelledby="meta-title"><div class="card-header"><h2 class="section-title" id="meta-title">Thông tin văn bản AI đọc được</h2></div>' +
+      '<p class="small muted ex-meta-help">Chỉ là gợi ý. Ô còn trống có thể điền bằng giá trị AI đọc; ô đã có giá trị không bị thay.</p><dl class="dl">' +
+      rows
+        .filter(function (r) {
+          return r[1];
+        })
+        .map(function (r) {
+          var note = r[2]
+            ? '<span class="small muted">' + (r[2] === r[1] ? "Khớp" : "Khác với văn bản") + "</span>"
+            : write && r[3]
+              ? '<button type="button" class="btn btn-sm" id="meta-fill">Điền vào văn bản</button>'
+              : "";
+          return (
+            "<dt>" +
+            esc(r[0]) +
+            '</dt><dd class="ex-meta-value"><span>' +
+            esc(r[1]) +
+            "</span>" +
+            note +
+            "</dd>"
+          );
+        })
+        .join("") +
+      "</dl></section>"
+    );
   }
 
   /** Trả về HTML văn bản gốc, tô sáng câu gốc của bản nháp đang chọn. */
@@ -179,93 +230,133 @@
     );
   }
 
-  /** Trả về HTML trạng thái rà soát của một bản nháp. */
-  function stateBadge(d) {
-    if (d.state === "accepted")
-      return '<span class="badge">' + App.icon("check") + "Đã chấp nhận</span>";
-    if (d.state === "discarded") return '<span class="badge">' + App.icon("x") + "Đã bỏ</span>";
-    return '<span class="badge">Chưa rà soát</span>';
+  /** Trả về HTML các lựa chọn đơn vị đang sử dụng, trừ các mã trong `skip`. */
+  function unitChoices(selected, skip) {
+    return (
+      '<option value="">Chọn đơn vị</option>' +
+      App.store
+        .get()
+        .units.filter(function (u) {
+          return !u.retired && (skip || []).indexOf(u.id) < 0;
+        })
+        .map(function (u) {
+          return (
+            '<option value="' +
+            esc(u.id) +
+            '"' +
+            (u.id === selected ? " selected" : "") +
+            ">" +
+            esc(u.name) +
+            "</option>"
+          );
+        })
+        .join("")
+    );
   }
 
   /**
-   * Trả về HTML thẻ của một bản nháp: câu gốc, ghi chú chỗ AI chưa chắc, các ô sửa được và nút
-   * chấp nhận, bỏ.
-   *
-   * Bản nháp đã bỏ → thu gọn, chỉ còn nội dung và nút khôi phục.
+   * Trả về HTML thẻ của một bản nháp như ứng dụng: câu gốc, đơn vị văn bản ghi, ghi chú về hạn,
+   * các ô sửa được và nút "Bỏ bản nháp". Bản nháp đã bỏ → thu gọn, chỉ còn nội dung và "Khôi phục".
    */
   function draftHtml(d, index) {
-    var prefix = "dr-" + d.id;
-    var head =
-      '<div class="draft-head"><h3 id="' +
-      prefix +
+    var p = "dr-" + d.id;
+    var title =
+      '<h3 class="section-title" id="' +
+      p +
       '-title">Bản nháp ' +
       (index + 1) +
-      "</h3>" +
-      stateBadge(d) +
-      (d.confidence
-        ? '<span class="small muted">' + esc(App.label("confidence", d.confidence)) + "</span>"
-        : '<span class="small muted">Nhập tay</span>') +
-      "</div>";
-    var cls =
-      "card draft" +
-      (d.id === selectedId ? " is-selected" : "") +
-      (d.state === "discarded" ? " is-discarded" : "");
+      (d.removed ? ' <span class="badge st-no-deadline ex-removed">Đã bỏ</span>' : "") +
+      "</h3>";
     var open =
-      '<article class="' +
-      cls +
+      '<article class="card draft' +
+      (d.id === selectedId && !d.removed ? " is-selected" : "") +
       '" data-id="' +
       esc(d.id) +
       '" aria-labelledby="' +
-      prefix +
+      p +
       '-title">';
-    if (d.state === "discarded") {
+    if (d.removed) {
       return (
         open +
-        head +
-        '<p class="muted">' +
-        esc(d.content || "Bản nháp trống") +
-        '</p><div class="actions"><button type="button" class="btn btn-sm" data-act="restore">' +
+        '<div class="card-header">' +
+        title +
+        '<button type="button" class="btn btn-sm" data-act="restore">' +
         App.icon("rotate-ccw") +
-        "Khôi phục</button></div></article>"
+        "Khôi phục</button></div>" +
+        '<p class="muted wrap-anywhere">' +
+        esc(d.content) +
+        "</p></article>"
       );
     }
-    var read =
-      d.leadUnitText || d.deadlineText
-        ? '<p class="small muted">Văn bản ghi: đơn vị “' +
-          esc(d.leadUnitText || "không nêu") +
-          "”, thời hạn “" +
-          esc(d.deadlineText || "không nêu") +
-          "”.</p>"
-        : "";
+    var coord = (d.coordinatingUnitIds || [])
+      .map(function (id) {
+        var name = App.unitName(id);
+        return (
+          '<li><button type="button" class="btn btn-sm" data-act="uncoord" data-unit="' +
+          esc(id) +
+          '" aria-label="Bỏ bản nháp: ' +
+          esc(name) +
+          '">' +
+          esc(name) +
+          App.icon("x") +
+          "</button></li>"
+        );
+      })
+      .join("");
     return (
       open +
-      head +
-      (d.sourceSentence
-        ? '<blockquote class="draft-quote">' +
-          esc(d.sourceSentence) +
-          '</blockquote><button type="button" class="btn btn-sm btn-ghost draft-locate" data-act="locate">' +
-          App.icon("eye") +
-          "Xem trong văn bản gốc</button>"
-        : "") +
-      read +
-      (d.note
-        ? '<p class="notice notice-warning">' +
-          App.icon("triangle-alert") +
-          "<span>" +
-          esc(d.note) +
-          "</span></p>"
-        : "") +
-      TaskCommon.fieldsHtml(prefix, d, { assignee: false, noDeadline: d.deadline === null }) +
-      '<div class="actions">' +
-      (d.state === "accepted"
-        ? '<button type="button" class="btn btn-sm" data-act="unaccept">Bỏ chấp nhận</button>'
-        : '<button type="button" class="btn btn-sm" data-act="accept">' +
-          App.icon("check") +
-          "Chấp nhận</button>") +
-      '<button type="button" class="btn btn-sm btn-ghost" data-act="discard">' +
+      '<div class="card-header">' +
+      title +
+      '<button type="button" class="btn btn-sm btn-ghost" data-act="remove">' +
       App.icon("trash-2") +
-      "Bỏ bản nháp</button></div></article>"
+      "Bỏ bản nháp</button></div>" +
+      '<div class="stack wrap-anywhere">' +
+      (d.sourceSentence
+        ? '<blockquote class="draft-quote"><span class="visually-hidden">Câu trong văn bản: </span>' +
+          esc(d.sourceSentence) +
+          "</blockquote>"
+        : "") +
+      '<p class="small muted">Văn bản ghi: đơn vị “' +
+      esc(d.leadUnitText || "không nêu") +
+      "”.</p>" +
+      (d.note ? '<p class="draft-note small">' + esc(d.note) + "</p>" : "") +
+      '<div class="field"><label for="' +
+      p +
+      '-content">Nội dung nhiệm vụ</label><textarea id="' +
+      p +
+      '-content" data-f="content" required maxlength="2000">' +
+      esc(d.content) +
+      "</textarea></div>" +
+      '<div class="form-grid"><div class="field"><label for="' +
+      p +
+      '-lead">Đơn vị chủ trì</label><select class="select" id="' +
+      p +
+      '-lead" data-f="leadUnitId" required>' +
+      unitChoices(d.leadUnitId) +
+      '</select></div><div class="field"><label for="' +
+      p +
+      '-deadline">Hạn hoàn thành</label><input type="date" id="' +
+      p +
+      '-deadline" data-f="deadline" value="' +
+      esc(d.deadline || "") +
+      '"></div></div>' +
+      '<div class="field"><label for="' +
+      p +
+      '-coord">Đơn vị phối hợp</label>' +
+      (coord ? '<ul class="ex-coord">' + coord + "</ul>" : "") +
+      '<select class="select" id="' +
+      p +
+      '-coord" data-f="coord">' +
+      unitChoices("", [d.leadUnitId].concat(d.coordinatingUnitIds || [])) +
+      "</select></div></div></article>"
     );
+  }
+
+  /** Trả về các bản nháp còn giữ. */
+  function kept() {
+    return ext.tasks.filter(function (d) {
+      return !d.removed;
+    });
   }
 
   /** Vẽ lại danh sách bản nháp, văn bản gốc và thanh xác nhận. */
@@ -274,114 +365,70 @@
     list.innerHTML = ext.tasks.length
       ? ext.tasks.map(draftHtml).join("")
       : '<div class="card">' +
-        App.emptyState({
-          icon: "file-text",
-          title: "AI không tìm thấy nhiệm vụ nào trong văn bản",
-          text: "Thêm bản nháp bằng tay nếu văn bản có giao việc.",
-        }) +
+        App.emptyState({ icon: "file-text", title: "AI không tìm thấy nhiệm vụ nào trong văn bản." }) +
         "</div>";
     App.upgradeSelects(list);
-    var tab = document.querySelector('#ex-tabs [data-tab="drafts"]');
-    tab.textContent = "Bản nháp nhiệm vụ (" + live().length + ")";
+    var n = kept().length;
+    document.getElementById("drafts-title").innerHTML =
+      'Bản nháp nhiệm vụ <span class="muted tabular" style="font-weight:400">(' + n + ")</span>";
+    document.querySelector('#ex-tabs [data-tab="drafts"]').textContent =
+      "Bản nháp nhiệm vụ (" + n + ")";
     renderSource();
     renderConfirm();
   }
 
   /** Vẽ lại văn bản gốc với câu đang chọn được tô sáng. */
   function renderSource() {
-    var html = sourceHtml();
     document.getElementById("source-text").innerHTML =
-      html || '<p class="muted">Không có nội dung văn bản.</p>';
+      sourceHtml() || '<p class="muted">Không xem trước được tệp này.</p>';
   }
 
-  /** Trả về các bản nháp chưa bị bỏ. */
-  function live() {
-    return ext.tasks.filter(function (d) {
-      return d.state !== "discarded";
-    });
-  }
-
-  /**
-   * Trả về lỗi đầu tiên chặn việc xác nhận: `{ draft, index, field, message }`, hoặc `null`.
-   *
-   * Bản nháp đã chấp nhận mà thiếu nội dung, đơn vị chủ trì, hoặc hạn (khi không đánh dấu
-   * "không thời hạn") → chặn.
-   */
-  function firstIssue() {
+  /** Trả về số thứ tự (từ 1) của bản nháp còn giữ đầu tiên chưa hợp lệ, hoặc 0. */
+  function invalidDraft() {
     for (var i = 0; i < ext.tasks.length; i += 1) {
       var d = ext.tasks[i];
-      if (d.state !== "accepted") continue;
-      var n = "Bản nháp " + (i + 1);
-      if (!d.leadUnitId)
-        return { draft: d, field: "lead", message: n + " chưa có đơn vị chủ trì." };
-      if (!d.content) return { draft: d, field: "content", message: n + " chưa có nội dung." };
-      if (d.deadline === "") {
-        return { draft: d, field: "deadline", message: n + " chưa có hạn hoàn thành." };
-      }
+      if (d.removed) continue;
+      if (!d.content || !d.leadUnitId || (d.deadline && d.deadline < assigned)) return i + 1;
     }
-    return null;
+    return 0;
   }
 
-  /** Vẽ lại thanh xác nhận: số bản nháp theo trạng thái, lý do bị chặn, nút xác nhận. */
+  /** Vẽ lại thanh xác nhận: số bản nháp còn giữ, lỗi nếu có, hai nút bỏ và xác nhận. */
   function renderConfirm() {
-    var accepted = ext.tasks.filter(function (d) {
-      return d.state === "accepted";
-    }).length;
-    var pending = ext.tasks.filter(function (d) {
-      return d.state === "pending";
-    }).length;
-    var issue = firstIssue();
     var bar = document.getElementById("confirm-bar");
+    if (!bar) return;
+    var n = kept().length;
     bar.innerHTML =
-      '<div class="ex-confirm-text"><p class="tabular">Đã chấp nhận ' +
-      accepted +
-      "/" +
-      ext.tasks.length +
-      " bản nháp" +
-      (pending ? " · " + pending + " bản nháp chưa rà soát sẽ không được tạo" : "") +
-      ".</p>" +
-      (issue
-        ? '<p class="error" id="confirm-reason">' +
-          esc(issue.message) +
-          ' <button type="button" class="btn-link" data-fix="' +
-          esc(issue.draft.id) +
-          '">Sửa</button></p>'
-        : accepted
-          ? ""
-          : '<p class="help" id="confirm-reason">Chấp nhận ít nhất một bản nháp để tạo nhiệm vụ.</p>') +
-      "</div>" +
-      '<button type="button" class="btn btn-primary" id="confirm-btn"' +
-      (issue || !accepted ? ' disabled aria-describedby="confirm-reason"' : "") +
+      '<p class="small muted" id="confirm-help">' +
+      (n
+        ? "Còn " + n + " bản nháp. Bản nháp đã bỏ sẽ không được tạo."
+        : "Giữ ít nhất một bản nháp để tạo nhiệm vụ.") +
+      '</p><p class="error" id="confirm-error" role="alert" hidden></p>' +
+      '<div class="ex-confirm-actions"><button type="button" class="btn" id="discard-btn">' +
+      App.icon("trash-2") +
+      'Bỏ bản trích xuất</button><button type="button" class="btn btn-primary" id="confirm-btn" aria-describedby="confirm-help"' +
+      (n ? "" : " disabled") +
       ">" +
       App.icon("check") +
       "Xác nhận tạo " +
-      accepted +
-      " nhiệm vụ</button>";
-    var fix = bar.querySelector("[data-fix]");
-    if (fix) {
-      fix.addEventListener("click", function () {
-        var card = cardOf(issue.draft.id);
-        TaskCommon.validate(card, TaskCommon.fieldChecks("dr-" + issue.draft.id));
+      n +
+      " nhiệm vụ</button></div>";
+    document.getElementById("confirm-btn").addEventListener("click", confirmDrafts);
+    document.getElementById("discard-btn").addEventListener("click", function () {
+      App.confirm({
+        title: "Bỏ bản trích xuất",
+        message: "Bỏ bản trích xuất này? Các bản nháp sẽ không được tạo thành nhiệm vụ.",
+        confirmLabel: "Bỏ bản trích xuất",
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        ext.status = "discarded";
+        ext.decidedAt = App.nowStamp();
+        ext.decidedBy = App.currentUser().fullName;
+        if (!App.store.save()) return;
+        window.location.href = "document-detail.html?id=" + encodeURIComponent(doc.id);
       });
-    }
-    var btn = document.getElementById("confirm-btn");
-    btn.addEventListener("click", confirmDrafts);
-  }
-
-  /** Trả về thẻ DOM của một bản nháp. */
-  function cardOf(id) {
-    return document.querySelector('.draft[data-id="' + CSS.escape(id) + '"]');
-  }
-
-  /** Chép giá trị các ô của một thẻ vào bản nháp tương ứng (chưa lưu). */
-  function syncDraft(d) {
-    if (d.state === "discarded" || !document.getElementById("dr-" + d.id + "-content")) return;
-    var v = TaskCommon.readFields("dr-" + d.id);
-    d.content = v.content;
-    d.leadUnitId = v.leadUnitId;
-    d.coordinatingUnitIds = v.coordinatingUnitIds;
-    d.deadline = v.deadline;
-    d.recurrence = v.recurrence;
+    });
   }
 
   /** Đổi bản nháp đang chọn và tô sáng câu gốc của nó, không vẽ lại các thẻ. */
@@ -391,18 +438,12 @@
     document.querySelectorAll(".draft.is-selected").forEach(function (el) {
       el.classList.remove("is-selected");
     });
-    var card = cardOf(id);
+    var card = document.querySelector('.draft[data-id="' + CSS.escape(id) + '"]');
     if (card) card.classList.add("is-selected");
     renderSource();
-    var mark = document.getElementById("source-mark");
-    var pane = document.getElementById("pane-source");
-    // Chỉ cuộn khung văn bản gốc (khi khung có thanh cuộn riêng), không cuộn cả trang.
-    if (mark && pane.scrollHeight > pane.clientHeight) {
-      pane.scrollTop = mark.offsetTop - pane.offsetTop - 80;
-    }
   }
 
-  /** Gắn sự kiện cho danh sách bản nháp: chọn, sửa, chấp nhận, bỏ, khôi phục, thêm, xác nhận. */
+  /** Gắn sự kiện cho danh sách bản nháp: chọn, sửa, bỏ, khôi phục, thêm và bỏ đơn vị phối hợp. */
   function wireDrafts() {
     var list = document.getElementById("draft-list");
     list.addEventListener("focusin", function (e) {
@@ -415,95 +456,58 @@
       select(card.dataset.id);
       var btn = e.target.closest("[data-act]");
       if (!btn) return;
-      act(draftById(card.dataset.id), btn.dataset.act);
-    });
-    list.addEventListener("input", function (e) {
-      var card = e.target.closest(".draft");
-      if (!card) return;
-      syncDraft(draftById(card.dataset.id));
-      renderConfirm();
+      var d = draftById(card.dataset.id);
+      if (btn.dataset.act === "remove") d.removed = true;
+      else if (btn.dataset.act === "restore") d.removed = false;
+      else if (btn.dataset.act === "uncoord") {
+        d.coordinatingUnitIds = d.coordinatingUnitIds.filter(function (x) {
+          return x !== btn.dataset.unit;
+        });
+      }
+      App.store.save();
+      renderDrafts();
     });
     list.addEventListener("change", function (e) {
       var card = e.target.closest(".draft");
-      if (!card) return;
-      syncDraft(draftById(card.dataset.id));
+      var f = e.target.dataset.f;
+      if (!card || !f) return;
+      var d = draftById(card.dataset.id);
+      if (f === "coord") {
+        if (e.target.value) d.coordinatingUnitIds = (d.coordinatingUnitIds || []).concat(e.target.value);
+        App.store.save();
+        renderDrafts();
+        return;
+      }
+      d[f] = e.target.value || (f === "leadUnitId" ? null : "");
       App.store.save();
-      renderConfirm();
-    });
-    document.getElementById("add-draft").addEventListener("click", function () {
-      var d = {
-        id: App.store.newId("x"),
-        content: "",
-        leadUnitId: null,
-        coordinatingUnitIds: [],
-        deadline: "",
-        recurrence: null,
-        sourceSentence: "",
-        confidence: null,
-        note: "",
-        state: "accepted",
-      };
-      ext.tasks.push(d);
-      App.store.save();
-      selectedId = d.id;
-      renderDrafts();
-      document.getElementById("dr-" + d.id + "-content").focus();
+      if (f === "leadUnitId") renderDrafts();
+      else renderConfirm();
     });
   }
 
-  /**
-   * Thực hiện một thao tác trên bản nháp rồi vẽ lại và đưa tiêu điểm về thẻ đó.
-   *
-   * Chấp nhận bản nháp còn thiếu thông tin vẫn được, nhưng hiện lỗi ngay trong thẻ để sửa.
-   */
-  function act(d, action) {
-    syncDraft(d);
-    if (action === "locate") {
-      document.querySelector('#ex-tabs [data-tab="source"]').click();
-      var mark = document.getElementById("source-mark");
-      if (mark) mark.scrollIntoView({ block: "center" });
-      return;
-    }
-    if (action === "accept") d.state = "accepted";
-    else if (action === "unaccept") d.state = "pending";
-    else if (action === "discard") d.state = "discarded";
-    else if (action === "restore") d.state = "pending";
-    App.store.save();
-    renderDrafts();
-    var card = cardOf(d.id);
-    if (action === "accept") {
-      var checks = TaskCommon.fieldChecks("dr-" + d.id);
-      if (!TaskCommon.validate(card, checks)) return;
-    }
-    var focus = card.querySelector("[data-act]:not([data-act=locate])");
-    if (focus) focus.focus();
-    if (action === "discard") App.toast("Đã bỏ bản nháp. Có thể khôi phục lại.", "info");
-  }
-
-  /** Tạo nhiệm vụ từ các bản nháp đã chấp nhận, đánh dấu bản trích xuất đã xác nhận, về văn bản. */
+  /** Tạo nhiệm vụ từ các bản nháp còn giữ, đánh dấu bản trích xuất đã xác nhận, về văn bản. */
   function confirmDrafts() {
-    ext.tasks.forEach(syncDraft);
-    var accepted = ext.tasks.filter(function (d) {
-      return d.state === "accepted";
-    });
-    if (!accepted.length || firstIssue()) {
-      renderConfirm();
+    var bad = invalidDraft();
+    if (bad) {
+      var err = document.getElementById("confirm-error");
+      err.textContent = "Bản nháp " + bad + " chưa hợp lệ: kiểm tra nội dung, đơn vị chủ trì và hạn.";
+      err.hidden = false;
       return;
     }
-    accepted.forEach(function (d) {
+    var list = kept();
+    list.forEach(function (d) {
       TaskCommon.createTask(
         {
           content: d.content,
           leadUnitId: d.leadUnitId,
-          coordinatingUnitIds: d.coordinatingUnitIds,
-          deadline: d.deadline,
-          recurrence: d.recurrence,
+          coordinatingUnitIds: d.coordinatingUnitIds || [],
+          assignedDate: assigned,
+          deadline: d.deadline || null,
+          recurrence: null,
           documentId: doc.id,
           sourceSentence: d.sourceSentence,
         },
-        d.confidence
-          ? "Tạo từ bản nháp AI trích xuất, đã rà soát"
-          : "Tạo khi rà soát bản trích xuất",
+        "Tạo từ bản nháp AI trích xuất, đã rà soát",
       );
     });
     ext.status = "confirmed";
@@ -511,7 +515,7 @@
     ext.confirmedBy = App.currentUser().fullName;
     if (!App.store.save()) return;
     window.location.href =
-      "document-detail.html?id=" + encodeURIComponent(doc.id) + "&created=" + accepted.length;
+      "document-detail.html?id=" + encodeURIComponent(doc.id) + "&created=" + list.length;
   }
 
   App.page(init);

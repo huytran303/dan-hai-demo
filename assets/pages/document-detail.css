@@ -1,11 +1,32 @@
-/* Styles only document-detail.html needs. */
-.doc-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
+/* Styles only document-detail.html needs: the AI extraction card. */
+.ai-hint {
+  margin-bottom: 8px;
 }
 
-.doc-progress .progress {
-  width: 120px;
+.ai-runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-runs > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border-app);
+}
+
+.ai-runs > li:first-child {
+  border-top: 0;
+}
+
+.ai-run-body {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ai-badge {
+  border-radius: 4px;
 }

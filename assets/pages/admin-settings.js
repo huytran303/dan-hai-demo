@@ -58,7 +58,7 @@
   /** Vẽ lại bảng ngày nghỉ của năm đang chọn. */
   function drawHolidays() {
     var rows = holidaysOfYear();
-    document.getElementById("h-count").textContent = rows.length + " ngày";
+    document.getElementById("h-count").textContent = "(" + rows.length + ")";
     if (holidayTable) {
       holidayTable.update(rows);
       return;
@@ -67,19 +67,15 @@
       caption: "Ngày nghỉ lễ",
       rows: rows,
       pageSize: 50,
-      empty: {
-        icon: "calendar",
-        title: "Chưa nhập ngày nghỉ của năm này",
-        text: "Thêm các ngày nghỉ lễ, Tết theo thông báo của Nhà nước để hệ thống tính đúng hạn đơn thư.",
-      },
+      empty: { icon: "calendar", title: "Chưa nhập ngày nghỉ của năm này" },
       columns: [
         {
           key: "date",
           label: "Ngày",
-          className: "num",
+          className: "nowrap",
           render: function (h) {
             return (
-              '<time datetime="' + App.esc(h.date) + '">' + App.esc(App.fmtDay(h.date)) + "</time>"
+              '<time datetime="' + App.esc(h.date) + '">' + App.esc(App.fmtDate(h.date)) + "</time>"
             );
           },
         },
@@ -87,15 +83,16 @@
         {
           key: "",
           label: "Thao tác",
+          className: "settings-act",
           render: function (h) {
             var d = App.esc(h.date);
             return (
-              '<div class="actions"><button type="button" class="btn btn-sm" data-act="edit" data-date="' +
+              '<div class="actions"><button type="button" class="btn btn-sm btn-ghost" data-act="edit" data-date="' +
               d +
               '">' +
               App.icon("pencil") +
               "Sửa</button>" +
-              '<button type="button" class="btn btn-sm btn-danger" data-act="delete" data-date="' +
+              '<button type="button" class="btn btn-sm btn-ghost" data-act="delete" data-date="' +
               d +
               '">' +
               App.icon("trash-2") +
@@ -129,9 +126,8 @@
         {
           key: "workingDays",
           label: "Số ngày làm việc",
-          className: "num",
           render: function (r) {
-            return App.esc(r.workingDays);
+            return App.esc(r.workingDays + " ngày làm việc");
           },
         },
         {
@@ -144,9 +140,10 @@
         {
           key: "",
           label: "Thao tác",
+          className: "settings-act",
           render: function (r) {
             return (
-              '<button type="button" class="btn btn-sm" data-act="edit-rule" data-type="' +
+              '<button type="button" class="btn btn-sm btn-ghost" data-act="edit-rule" data-type="' +
               App.esc(r.type) +
               '">' +
               App.icon("pencil") +
@@ -287,6 +284,189 @@
   }
 
   /** Dựng nội dung trang ngày nghỉ lễ và hạn giải quyết đơn thư. */
+  var RATE = 26200;
+
+  /** Trả về số tiền đồng (làm tròn) và USD của một lượt gọi AI, dạng "1.944 đ" và "0,0742 USD". */
+  function money(usd) {
+    return {
+      vnd: Math.round(usd * RATE).toLocaleString("vi-VN") + " đ",
+      usd: usd.toLocaleString("vi-VN", { maximumFractionDigits: 4 }) + " USD",
+    };
+  }
+
+  /** Trả về HTML ô chi phí: số đồng đậm, dòng USD nhỏ bên dưới. */
+  function moneyCell(usd) {
+    var m = money(usd);
+    return "<strong>" + m.vnd + '</strong><div class="small muted">' + m.usd + "</div>";
+  }
+
+  /** Trả về HTML số token dạng "vào / ra". */
+  function tokens(a, b) {
+    return a.toLocaleString("vi-VN") + " / " + b.toLocaleString("vi-VN");
+  }
+
+  /** Trả về các lượt gọi AI, mới trước. */
+  function aiCalls() {
+    return (App.store.get().aiCalls || []).slice().sort(function (a, b) {
+      return a.at < b.at ? 1 : -1;
+    });
+  }
+
+  /** Trả về HTML chữ báo kết quả của một lượt gọi (lỗi tô đỏ, chữ như ứng dụng). */
+  function resultText(r) {
+    var errors = {
+      truncated: "Văn bản quá dài, AI chưa đọc hết. Thử tách văn bản thành tệp nhỏ hơn.",
+      unreadable: "Không đọc được chữ trong tệp (tệp trống hoặc hỏng).",
+    };
+    return r === "ok" ? "Thành công" : '<span class="settings-error">' + App.esc(errors[r] || r) + "</span>";
+  }
+
+  /**
+   * Trả về HTML ba thẻ "Chi phí AI", "Theo tháng" và "Các lượt gọi AI" như ứng dụng, tính từ
+   * các lượt gọi trong dữ liệu mẫu.
+   */
+  function aiCostHtml() {
+    var calls = aiCalls();
+    var month = App.TODAY.slice(0, 7);
+    var yearKey = App.TODAY.slice(0, 4);
+    var sum = function (list) {
+      return list.reduce(function (n, c) {
+        return n + c.usd;
+      }, 0);
+    };
+    var tiles = [
+      ["Tháng này", sum(calls.filter(function (c) { return c.at.slice(0, 7) === month; }))],
+      ["Năm nay", sum(calls.filter(function (c) { return c.at.slice(0, 4) === yearKey; }))],
+      ["Từ trước đến nay", sum(calls)],
+    ];
+    var months = {};
+    calls.forEach(function (c) {
+      var k = c.at.slice(0, 7);
+      var m = months[k] || (months[k] = { runs: 0, docs: {}, tin: 0, tout: 0, usd: 0 });
+      m.runs += 1;
+      m.docs[c.documentId] = true;
+      m.tin += c.tokensIn;
+      m.tout += c.tokensOut;
+      m.usd += c.usd;
+    });
+    var monthRows = Object.keys(months)
+      .sort()
+      .reverse()
+      .map(function (k) {
+        var m = months[k];
+        return (
+          "<tr><td><strong>" +
+          k.slice(5) +
+          "/" +
+          k.slice(0, 4) +
+          "</strong></td><td>" +
+          m.runs +
+          "</td><td>" +
+          Object.keys(m.docs).length +
+          "</td><td>" +
+          tokens(m.tin, m.tout) +
+          "</td><td>" +
+          moneyCell(m.usd) +
+          "</td></tr>"
+        );
+      })
+      .join("");
+    var callRows = calls
+      .map(function (c) {
+        var doc = App.store.find("documents", c.documentId);
+        return (
+          '<tr><td class="nowrap">' +
+          App.esc(App.fmtDateTime(c.at)) +
+          "</td><td>" +
+          App.esc(c.by) +
+          '</td><td><a href="document-detail.html?id=' +
+          encodeURIComponent(c.documentId) +
+          '">' +
+          App.esc(doc ? doc.number : c.documentId) +
+          '</a><div class="small muted">' +
+          App.esc(c.model) +
+          "</div></td><td>" +
+          tokens(c.tokensIn, c.tokensOut) +
+          "</td><td>" +
+          moneyCell(c.usd) +
+          "</td><td>" +
+          resultText(c.result) +
+          "</td></tr>"
+        );
+      })
+      .join("");
+    var model = calls.length ? calls[0].model : "claude-opus-5-5";
+    return (
+      '<section class="card" aria-labelledby="ai-title"><div class="card-header"><h2 class="section-title" id="ai-title">Chi phí AI</h2></div>' +
+      '<div class="ai-tiles">' +
+      tiles
+        .map(function (t) {
+          var m = money(t[1]);
+          return (
+            '<div class="ai-tile"><span class="small muted">' +
+            t[0] +
+            '</span><strong class="tabular">' +
+            m.vnd +
+            '</strong><span class="small muted tabular">' +
+            m.usd +
+            "</span></div>"
+          );
+        })
+        .join("") +
+      '</div><p class="small muted">Mô hình: ' +
+      App.esc(model) +
+      '</p><p class="small muted">Số tiền là ước tính theo bảng giá ngày 03/11/2026 và tỷ giá 26.200 đồng một USD. Hóa đơn của nhà cung cấp mới là số chính thức.</p></section>' +
+      '<section class="card card-flush" aria-labelledby="ai-month-title"><div class="card-header"><h2 class="section-title" id="ai-month-title">Theo tháng</h2></div>' +
+      '<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Tháng</th><th scope="col">Lượt đọc</th><th scope="col">Văn bản</th><th scope="col">Token (vào / ra)</th><th scope="col">Chi phí</th></tr></thead><tbody>' +
+      monthRows +
+      "</tbody></table></div></section>" +
+      '<section class="card card-flush" aria-labelledby="ai-calls-title"><div class="card-header"><h2 class="section-title" id="ai-calls-title">Các lượt gọi AI <span class="muted tabular settings-count">(' +
+      calls.length +
+      ')</span></h2><button type="button" class="btn btn-sm" id="ai-export">' +
+      App.icon("download") +
+      "Xuất Excel</button></div>" +
+      '<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Người chạy</th><th scope="col">Văn bản</th><th scope="col">Token (vào / ra)</th><th scope="col">Chi phí</th><th scope="col">Kết quả</th></tr></thead><tbody>' +
+      callRows +
+      "</tbody></table></div></section>"
+    );
+  }
+
+  /** Tải các lượt gọi AI ra tệp Excel (CSV). */
+  function exportAiCalls() {
+    App.downloadCsv(
+      "chi-phi-ai-" + App.TODAY + ".csv",
+      ["Thời gian", "Người chạy", "Văn bản", "Mô hình", "Token vào", "Token ra", "Chi phí (đồng)", "Chi phí (USD)", "Kết quả"],
+      aiCalls().map(function (c) {
+        var doc = App.store.find("documents", c.documentId);
+        return [
+          App.fmtDateTime(c.at),
+          c.by,
+          doc ? doc.number : c.documentId,
+          c.model,
+          c.tokensIn,
+          c.tokensOut,
+          Math.round(c.usd * RATE),
+          c.usd,
+          c.result === "ok" ? "Thành công" : c.result,
+        ];
+      }),
+    );
+  }
+
+  /** Trả về HTML thẻ "Sao lưu dữ liệu", chữ lấy nguyên từ ứng dụng. */
+  function backupHtml() {
+    return (
+      '<section class="card" aria-labelledby="bk-title"><div class="card-header"><h2 class="section-title" id="bk-title">Sao lưu dữ liệu</h2></div>' +
+      '<div class="backup-body"><p>Tải về máy một bản sao toàn bộ dữ liệu của hệ thống, gồm cơ sở dữ liệu và mọi tệp đính kèm. Nếu máy chủ gặp sự cố, dữ liệu được khôi phục từ bản sao gần nhất.</p>' +
+      "<p>Nên tải định kỳ, ví dụ vào chiều thứ Sáu hằng tuần, và giữ lại vài bản gần nhất trên ổ cứng của cơ quan.</p>" +
+      '<p class="backup-warning">Bản sao lưu chứa toàn bộ dữ liệu, kể cả đơn thư và tài khoản. Chỉ lưu trên máy của cơ quan, không gửi qua Zalo hay thư điện tử.</p>' +
+      '<div><button type="button" class="btn btn-primary" id="backup-btn">' +
+      App.icon("download") +
+      "Tải bản sao lưu</button></div>" +
+      '<p class="small muted">Khi dữ liệu nhiều, trình duyệt có thể mất vài phút mới tải xong. Tệp tải về có tên dạng danhai-backup-năm-tháng-ngày.tar.</p></div></section>'
+    );
+  }
+
   function init() {
     year = App.store.get().settings.year || 2027;
     var years = yearChoices()
@@ -296,7 +476,7 @@
           y +
           '"' +
           (Number(y) === year ? " selected" : "") +
-          ">Năm " +
+          ">" +
           y +
           "</option>"
         );
@@ -309,32 +489,23 @@
     document.getElementById("page").innerHTML =
       // Holidays
       '<section class="card card-flush" aria-labelledby="h-title">' +
-      '<div class="card-header"><div><h2 class="section-title" id="h-title">Ngày nghỉ lễ, Tết</h2>' +
-      '<p class="small muted">Ngày làm việc là thứ Hai đến thứ Sáu, trừ các ngày trong danh sách này. Quản trị viên nhập danh sách mỗi năm một lần, khi có thông báo nghỉ lễ của Nhà nước.</p></div>' +
-      '<div class="actions"><span class="small muted tabular" id="h-count"></span>' +
-      '<div class="settings-year"><label class="visually-hidden" for="h-year">Năm</label>' +
+      '<div class="card-header"><h2 class="section-title" id="h-title">Ngày nghỉ lễ, Tết <span class="muted tabular settings-count" id="h-count"></span></h2>' +
+      '<div class="actions"><div class="settings-year"><label class="visually-hidden" for="h-year">Năm</label>' +
       '<select class="select" id="h-year">' +
       years +
       "</select></div>" +
       '<button type="button" class="btn" id="add-holiday">' +
       App.icon("plus") +
       "Thêm ngày nghỉ</button></div></div>" +
+      '<p class="small muted settings-hint">Ngày làm việc là thứ Hai đến thứ Sáu, trừ các ngày trong danh sách này. Quản trị viên nhập danh sách mỗi năm một lần, khi có thông báo nghỉ lễ của Nhà nước.</p>' +
       '<div id="holiday-table"></div></section>' +
       // Petition deadlines
       '<section class="card card-flush" aria-labelledby="r-title">' +
-      '<div class="card-header"><div><h2 class="section-title" id="r-title">Hạn giải quyết đơn thư</h2>' +
-      '<p class="small muted">Số ngày làm việc tính từ ngày tiếp nhận. Đây là mức mặc định của xã, sửa được cho từng đơn thư. Đổi ở đây chỉ áp dụng cho đơn tiếp nhận sau đó; hạn của đơn đã tính không thay đổi.</p></div></div>' +
+      '<div class="card-header"><h2 class="section-title" id="r-title">Hạn giải quyết đơn thư</h2></div>' +
+      '<p class="small muted settings-hint">Số ngày làm việc tính từ ngày tiếp nhận. Đây là mức mặc định của xã, sửa được cho từng đơn thư. Đổi ở đây chỉ áp dụng cho đơn tiếp nhận sau đó; hạn của đơn đã tính không thay đổi.</p>' +
       '<div id="rule-table"></div></section>' +
-      // Fixed conventions
-      '<section class="card" aria-labelledby="c-title">' +
-      '<div class="card-header"><div><h2 class="section-title" id="c-title">Quy ước cố định của hệ thống</h2>' +
-      '<p class="small muted">Không sửa được trên màn hình này. Đề nghị Văn phòng xác nhận hai quy ước sau.</p></div></div>' +
-      '<dl class="dl">' +
-      "<dt>“Sắp đến hạn”</dt><dd>Nhiệm vụ chưa hoàn thành và còn từ 1 đến " +
-      App.DUE_SOON_DAYS +
-      " ngày lịch (kể cả thứ Bảy, Chủ nhật) trước hạn. Áp dụng như nhau cho mọi loại nhiệm vụ.</dd>" +
-      "<dt>Lưu trữ dữ liệu</dt><dd>Dữ liệu được giữ 5 năm. Hệ thống không tự động xóa bất cứ dữ liệu nào.</dd>" +
-      "</dl></section>" +
+      aiCostHtml() +
+      backupHtml() +
       // Holiday dialog
       '<dialog class="dialog dialog-sm" id="holiday-dialog" aria-labelledby="holiday-title"><form id="holiday-form" novalidate>' +
       '<div class="dialog-header"><h2 id="holiday-title">Thêm ngày nghỉ</h2>' +
@@ -363,6 +534,10 @@
       '<div class="dialog-footer"><button type="button" class="btn" data-dialog-close>Hủy</button>' +
       '<button type="submit" class="btn btn-primary">Lưu</button></div></form></dialog>';
 
+    document.getElementById("ai-export").addEventListener("click", exportAiCalls);
+    document.getElementById("backup-btn").addEventListener("click", function () {
+      App.toast("Bản mẫu không có dữ liệu thật để sao lưu. Bản chính thức tải về tệp .tar.", "info");
+    });
     document.getElementById("h-year").addEventListener("change", function (e) {
       year = Number(e.target.value);
       drawHolidays();

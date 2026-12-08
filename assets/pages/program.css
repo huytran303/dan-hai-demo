@@ -125,3 +125,33 @@
     min-height: 44px;
   }
 }
+
+/* Year picker row, as in the app. */
+.program-head {
+  align-items: center;
+}
+
+.page-header > .program-year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.program-year label {
+  font-weight: 500;
+}
+
+.program-year .cs,
+.program-year select {
+  flex: 0 0 7rem;
+  width: 7rem;
+}
+
+.program-year .muted {
+  margin: 0;
+}
+
+.program-filters {
+  margin: 0;
+}

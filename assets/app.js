@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var STORE_KEY = "danhai-demo-data-v1";
+  var STORE_KEY = "danhai-demo-data-v2";
   var ROLE_KEY = "danhai-demo-role";
   var USER_KEY = "danhai-demo-user";
   var TODAY = "2027-03-17";
@@ -110,6 +110,17 @@
     emblem: '<path stroke="none" d="M5.55 14.86L5.69 15.02L5.83 15.17L5.98 15.32L6.12 15.46L6.27 15.60L6.43 15.74L6.58 15.88L6.74 16.01L6.90 16.14L7.06 16.26L7.23 16.39L7.40 16.51L7.57 16.62L7.74 16.74L7.92 16.85L8.09 16.95L8.27 17.06L8.45 17.16L8.64 17.25L8.82 17.35L9.01 17.43L9.20 17.52L9.39 17.60L9.58 17.68L9.77 17.75L9.96 17.82L10.16 17.89L10.36 17.95L10.55 18.01L10.75 18.06L10.95 18.11L11.15 18.16L11.36 18.20L11.56 18.24L11.76 18.27L11.97 18.30L12.17 18.33L12.38 18.35L12.58 18.36L12.79 18.37L13.00 18.38L13.20 18.38L13.41 18.37L13.62 18.36L13.82 18.35L14.03 18.33L14.23 18.30L14.44 18.27L14.64 18.23L14.84 18.19L15.04 18.14L15.24 18.09L15.44 18.03L15.64 17.96L15.83 17.89L16.02 17.81L16.21 17.73L16.40 17.64L16.58 17.55L16.76 17.45L16.94 17.34L17.11 17.23L17.28 17.11L17.45 16.99L17.61 16.86L17.77 16.73L17.92 16.59L18.07 16.44L18.21 16.29L18.35 16.14L18.48 15.98L18.60 15.81L18.72 15.65L18.83 15.47L18.94 15.30L19.04 15.12L19.14 14.93L19.23 14.75L19.31 14.56L19.39 14.37L19.46 14.17L19.53 13.98L19.59 13.78L19.64 13.58L19.69 13.38L19.73 13.18L19.77 12.98L19.80 12.77L19.83 12.57L19.85 12.36L19.86 12.16L19.87 11.95L19.87 11.74L19.87 11.54L19.86 11.33L19.85 11.12L19.83 10.92L19.81 10.71L19.78 10.51L19.75 10.30L19.72 10.10L19.68 9.90L19.63 9.70L19.58 9.50L19.53 9.30L19.47 9.10L19.41 8.90L19.35 8.70L19.28 8.51L19.21 8.32L19.13 8.12L19.05 7.93L18.97 7.74L18.89 7.55L18.80 7.37L18.71 7.18L18.61 7.00L18.51 6.82L18.41 6.64L18.31 6.46L18.20 6.28L18.09 6.11L17.97 5.94L17.86 5.77L17.74 5.60L17.62 5.43L17.49 5.27L17.36 5.11L17.23 4.95L17.10 4.79L16.96 4.63L16.82 4.48L16.68 4.33L16.54 4.18L16.39 4.03L16.24 3.89L16.09 3.75L15.94 3.61L15.78 3.48L15.63 3.34L15.47 3.21L15.30 3.09L15.14 2.96L14.97 2.84L14.80 2.72L14.63 2.61L14.46 2.50L14.28 2.39L14.13 2.29L14.34 2.31L14.54 2.33L14.75 2.36L14.95 2.39L15.15 2.43L15.36 2.47L15.56 2.52L15.76 2.57L15.96 2.62L16.15 2.68L16.35 2.74L16.55 2.81L16.74 2.88L16.93 2.96L17.12 3.03L17.31 3.12L17.50 3.20L17.69 3.30L17.87 3.39L18.05 3.49L18.23 3.59L18.41 3.70L18.58 3.81L18.76 3.92L18.92 4.04L19.09 4.16L19.26 4.28L19.42 4.41L19.58 4.54L19.73 4.68L19.89 4.82L20.04 4.96L20.19 5.10L20.33 5.25L20.47 5.40L20.61 5.55L20.74 5.71L20.88 5.87L21.00 6.03L21.13 6.20L21.25 6.36L21.37 6.53L21.48 6.71L21.59 6.88L21.70 7.06L21.80 7.24L21.90 7.42L21.99 7.60L22.09 7.79L22.17 7.97L22.26 8.16L22.34 8.35L22.41 8.54L22.48 8.74L22.55 8.93L22.61 9.13L22.67 9.33L22.72 9.53L22.77 9.73L22.82 9.93L22.86 10.13L22.90 10.34L22.93 10.54L22.96 10.74L22.98 10.95L23.00 11.16L23.02 11.36L23.03 11.57L23.03 11.77L23.04 11.98L23.03 12.19L23.03 12.39L23.02 12.60L23.00 12.81L22.98 13.01L22.96 13.22L22.93 13.42L22.90 13.62L22.86 13.83L22.82 14.03L22.77 14.23L22.73 14.43L22.67 14.63L22.61 14.83L22.55 15.03L22.48 15.22L22.41 15.42L22.34 15.61L22.26 15.80L22.17 15.99L22.09 16.17L22.00 16.36L21.90 16.54L21.80 16.72L21.70 16.90L21.59 17.08L21.48 17.26L21.37 17.43L21.25 17.60L21.13 17.77L21.01 17.93L20.88 18.09L20.75 18.25L20.61 18.41L20.48 18.56L20.33 18.71L20.19 18.86L20.04 19.01L19.89 19.15L19.74 19.28L19.58 19.42L19.42 19.55L19.26 19.68L19.09 19.80L18.93 19.92L18.76 20.04L18.58 20.15L18.41 20.26L18.23 20.37L18.05 20.47L17.87 20.57L17.69 20.66L17.50 20.75L17.31 20.84L17.12 20.92L16.93 21.00L16.74 21.08L16.55 21.15L16.35 21.21L16.15 21.28L15.96 21.34L15.76 21.39L15.56 21.44L15.36 21.49L15.15 21.53L14.95 21.57L14.75 21.60L14.54 21.63L14.34 21.65L14.13 21.68L13.93 21.69L13.72 21.70L13.51 21.71L13.31 21.71L13.10 21.71L12.89 21.70L12.69 21.69L12.48 21.68L12.28 21.66L12.07 21.63L11.87 21.60L11.66 21.57L11.46 21.53L11.26 21.49L11.06 21.44L10.86 21.39L10.66 21.34L10.46 21.28L10.26 21.21L10.07 21.15L9.87 21.07L9.68 21.00L9.49 20.92L9.30 20.84L9.12 20.75L8.93 20.66L8.75 20.56L8.56 20.47L8.39 20.36L8.21 20.26L8.03 20.15L7.86 20.03L7.69 19.92L7.52 19.80L7.36 19.67L7.19 19.55L7.04 19.41L6.88 19.28L6.72 19.14L6.57 19.00L6.43 18.86L6.28 18.71L6.14 18.56L6.00 18.44L5.85 18.58L5.71 18.73L5.56 18.88L5.42 19.02L5.27 19.17L5.12 19.31L4.98 19.46L4.83 19.61L4.69 19.75L4.54 19.90L4.39 20.04L4.25 20.19L4.10 20.34L3.96 20.48L3.81 20.63L3.66 20.77L3.52 20.92L3.37 21.07L3.23 21.21L3.08 21.36L2.93 21.50L2.79 21.43L2.64 21.29L2.50 21.14L2.35 21.00L2.20 20.85L2.06 20.70L1.91 20.56L1.77 20.41L1.62 20.27L1.47 20.12L1.33 19.97L1.18 19.83L1.03 19.68L0.89 19.54L1.03 19.39L1.17 19.24L1.32 19.10L1.46 18.95L1.61 18.81L1.76 18.66L1.90 18.51L2.05 18.37L2.19 18.22L2.34 18.08L2.49 17.93L2.63 17.78L2.78 17.64L2.92 17.49L3.07 17.35L3.22 17.20L3.36 17.05L3.51 16.91L3.65 16.76L3.80 16.62L3.95 16.47L4.09 16.32L4.24 16.18L4.38 16.03L4.53 15.89L4.68 15.74L4.82 15.59L4.97 15.45L5.11 15.30L5.26 15.16L5.41 15.01L5.55 14.86ZM14.93 6.20L14.84 6.30L14.74 6.39L14.64 6.49L14.55 6.59L14.45 6.69L14.35 6.78L14.25 6.88L14.16 6.98L14.06 7.07L13.96 7.17L13.86 7.27L13.77 7.37L13.67 7.46L13.57 7.56L13.47 7.66L13.38 7.76L13.28 7.85L13.18 7.95L13.09 8.05L12.99 8.15L12.89 8.24L12.79 8.34L12.70 8.44L12.60 8.53L12.67 8.63L12.77 8.73L12.86 8.83L12.96 8.92L13.06 9.02L13.16 9.12L13.25 9.22L13.35 9.31L13.45 9.41L13.54 9.51L13.64 9.60L13.74 9.70L13.84 9.80L13.93 9.90L14.03 9.99L14.13 10.09L14.23 10.19L14.32 10.29L14.42 10.38L14.52 10.48L14.62 10.58L14.71 10.68L14.81 10.77L14.91 10.87L15.00 10.97L15.10 11.06L15.20 11.16L15.30 11.26L15.39 11.36L15.49 11.45L15.59 11.55L15.69 11.65L15.78 11.75L15.88 11.84L15.98 11.94L16.08 12.04L16.17 12.13L16.27 12.23L16.37 12.33L16.46 12.43L16.56 12.52L16.66 12.62L16.76 12.72L16.85 12.82L16.95 12.91L17.05 13.01L17.15 13.11L17.24 13.21L17.34 13.30L17.44 13.40L17.53 13.50L17.63 13.59L17.73 13.69L17.83 13.79L17.92 13.89L18.02 13.98L18.12 14.08L18.22 14.18L18.31 14.28L18.41 14.37L18.51 14.47L18.61 14.57L18.70 14.67L18.80 14.76L18.90 14.86L18.99 14.96L19.09 15.05L19.19 15.15L19.29 15.25L19.38 15.35L19.48 15.44L19.58 15.54L19.68 15.64L19.77 15.74L19.87 15.83L19.97 15.93L20.06 16.03L20.16 16.12L20.26 16.22L20.36 16.32L20.45 16.42L20.55 16.51L20.65 16.61L20.75 16.71L20.84 16.81L20.94 16.90L21.04 17.00L21.14 17.10L21.23 17.20L21.33 17.29L21.43 17.39L21.52 17.49L21.62 17.58L21.72 17.68L21.82 17.78L21.91 17.88L22.01 17.97L22.11 18.07L22.21 18.17L22.30 18.27L22.40 18.36L22.50 18.46L22.60 18.56L22.69 18.65L22.79 18.75L22.89 18.85L22.98 18.95L23.08 19.04L23.11 19.14L23.01 19.24L22.92 19.34L22.82 19.43L22.72 19.53L22.63 19.63L22.53 19.73L22.43 19.83L22.34 19.92L22.24 20.02L22.14 20.12L22.05 20.22L21.95 20.32L21.85 20.41L21.76 20.51L21.66 20.61L21.56 20.71L21.46 20.80L21.37 20.90L21.27 21.00L21.17 21.10L21.08 21.20L20.98 21.29L20.88 21.39L20.79 21.49L20.69 21.45L20.59 21.35L20.50 21.25L20.40 21.16L20.30 21.06L20.20 20.96L20.11 20.86L20.01 20.77L19.91 20.67L19.81 20.57L19.72 20.47L19.62 20.38L19.52 20.28L19.42 20.18L19.33 20.09L19.23 19.99L19.13 19.89L19.04 19.79L18.94 19.70L18.84 19.60L18.74 19.50L18.65 19.40L18.55 19.31L18.45 19.21L18.35 19.11L18.26 19.02L18.16 18.92L18.06 18.82L17.97 18.72L17.87 18.63L17.77 18.53L17.67 18.43L17.58 18.33L17.48 18.24L17.38 18.14L17.28 18.04L17.19 17.94L17.09 17.85L16.99 17.75L16.89 17.65L16.80 17.56L16.70 17.46L16.60 17.36L16.51 17.26L16.41 17.17L16.31 17.07L16.21 16.97L16.12 16.87L16.02 16.78L15.92 16.68L15.82 16.58L15.73 16.48L15.63 16.39L15.53 16.29L15.44 16.19L15.34 16.10L15.24 16.00L15.14 15.90L15.05 15.80L14.95 15.71L14.85 15.61L14.75 15.51L14.66 15.41L14.56 15.32L14.46 15.22L14.36 15.12L14.27 15.03L14.17 14.93L14.07 14.83L13.98 14.73L13.88 14.64L13.78 14.54L13.68 14.44L13.59 14.34L13.49 14.25L13.39 14.15L13.29 14.05L13.20 13.95L13.10 13.86L13.00 13.76L12.91 13.66L12.81 13.57L12.71 13.47L12.61 13.37L12.52 13.27L12.42 13.18L12.32 13.08L12.22 12.98L12.13 12.88L12.03 12.79L11.93 12.69L11.83 12.59L11.74 12.50L11.64 12.40L11.54 12.30L11.45 12.20L11.35 12.11L11.25 12.01L11.15 11.91L11.06 11.81L10.96 11.72L10.86 11.62L10.76 11.52L10.67 11.42L10.57 11.33L10.47 11.23L10.37 11.13L10.28 11.04L10.18 10.95L10.08 11.05L9.99 11.15L9.89 11.25L9.79 11.34L9.69 11.44L9.60 11.54L9.50 11.63L9.40 11.73L9.30 11.83L9.21 11.93L9.11 12.02L9.01 12.12L8.92 12.22L8.82 12.32L8.72 12.41L8.62 12.51L8.53 12.61L8.43 12.71L8.33 12.80L8.23 12.70L8.14 12.60L8.04 12.51L7.94 12.41L7.84 12.31L7.75 12.22L7.65 12.12L7.55 12.02L7.46 11.92L7.36 11.83L7.26 11.73L7.16 11.63L7.07 11.53L6.97 11.44L6.87 11.34L6.77 11.24L6.68 11.14L6.58 11.05L6.48 10.95L6.39 10.85L6.29 10.76L6.19 10.66L6.09 10.56L6.00 10.46L5.90 10.37L5.80 10.27L5.70 10.17L5.61 10.07L5.67 9.98L5.77 9.88L5.87 9.78L5.97 9.69L6.06 9.59L6.16 9.49L6.26 9.39L6.35 9.30L6.45 9.20L6.55 9.10L6.65 9.00L6.74 8.91L6.84 8.81L6.94 8.71L7.04 8.61L7.13 8.52L7.23 8.42L7.33 8.32L7.42 8.23L7.52 8.13L7.62 8.03L7.72 7.93L7.81 7.84L7.91 7.74L8.01 7.64L8.11 7.54L8.20 7.45L8.30 7.35L8.40 7.25L8.50 7.16L8.59 7.06L8.69 6.96L8.79 6.86L8.88 6.77L8.98 6.67L9.08 6.57L9.18 6.47L9.27 6.38L9.37 6.28L9.47 6.18L9.57 6.08L9.66 5.99L9.76 5.89L9.86 5.79L9.95 5.70L10.05 5.60L10.15 5.50L10.26 5.44L10.40 5.45L10.53 5.46L10.67 5.46L10.81 5.47L10.95 5.46L11.08 5.46L11.22 5.45L11.36 5.44L11.50 5.43L11.63 5.41L11.77 5.39L11.90 5.36L12.04 5.34L12.17 5.30L12.31 5.27L12.44 5.23L12.57 5.19L12.70 5.15L12.83 5.11L12.96 5.06L13.09 5.00L13.21 4.95L13.34 4.89L13.46 4.83L13.57 4.84L13.67 4.93L13.77 5.03L13.86 5.13L13.96 5.23L14.06 5.32L14.16 5.42L14.25 5.52L14.35 5.62L14.45 5.71L14.55 5.81L14.64 5.91L14.74 6.00L14.84 6.10L14.93 6.20Z"/>',
   };
 
+  // Filled status icons copied from the app (Phosphor Icons "fill", MIT), 256x256 frame.
+  var STATUS_ICONS = {
+    "st-overdue": "M61.66,37.66l-32,32A8,8,0,0,1,18.34,58.34l32-32A8,8,0,0,1,61.66,37.66Zm176,20.68-32-32a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32-11.32ZM224,136a96,96,0,1,1-96-96A96.11,96.11,0,0,1,224,136Zm-32,0a8,8,0,0,0-8-8H136V80a8,8,0,0,0-16,0v56a8,8,0,0,0,8,8h56A8,8,0,0,0,192,136Z",
+    "st-dueToday": "M224,71.1a8,8,0,0,1-10.78-3.42,94.13,94.13,0,0,0-33.46-36.91,8,8,0,1,1,8.54-13.54,111.46,111.46,0,0,1,39.12,43.09A8,8,0,0,1,224,71.1ZM35.71,72a8,8,0,0,0,7.1-4.32A94.13,94.13,0,0,1,76.27,30.77a8,8,0,1,0-8.54-13.54A111.46,111.46,0,0,0,28.61,60.32,8,8,0,0,0,35.71,72Zm186.1,103.94A16,16,0,0,1,208,200H167.2a40,40,0,0,1-78.4,0H48a16,16,0,0,1-13.79-24.06C43.22,160.39,48,138.28,48,112a80,80,0,0,1,160,0C208,138.27,212.78,160.38,221.81,175.94ZM150.62,200H105.38a24,24,0,0,0,45.24,0Z",
+    "st-dueSoon": "M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.59A16.09,16.09,0,0,0,200,75.64ZM184,180.36V216H72V180l48-36v24a8,8,0,0,0,16,0V144.08Zm0-104.72L178.23,80H77.33L72,76V40H184Z",
+    "st-inProgress": "M128,24A104,104,0,1,0,232,128,104.13,104.13,0,0,0,128,24ZM84,140a12,12,0,1,1,12-12A12,12,0,0,1,84,140Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,128,140Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,172,140Z",
+    "st-done": "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z",
+    "st-doneLate": "M208,96a12,12,0,1,1,12,12A12,12,0,0,1,208,96ZM196,72a12,12,0,1,0-12-12A12,12,0,0,0,196,72Zm28.66,56a8,8,0,0,0-8.63,7.31A88.12,88.12,0,1,1,120.66,40,8,8,0,0,0,119.34,24,104.12,104.12,0,1,0,232,136.66,8,8,0,0,0,224.66,128ZM128,56a72,72,0,1,1-72,72A72.08,72.08,0,0,1,128,56Zm-8,72a8,8,0,0,0,8,8h48a8,8,0,0,0,0-16H136V80a8,8,0,0,0-16,0Zm40-80a12,12,0,1,0-12-12A12,12,0,0,0,160,48Z",
+    "st-noDeadline": "M224,48V187.57a4,4,0,0,1-7,2.7L116.8,80H208V48H184v8a8,8,0,0,1-8.52,8A8.18,8.18,0,0,1,168,55.73V48H87.71l-8.46-9.31a4,4,0,0,1,3-6.69H168V24a8,8,0,0,1,8.52-8A8.18,8.18,0,0,1,184,24.27V32h24A16,16,0,0,1,224,48ZM213.92,210.62A8,8,0,0,1,208,224H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32a8,8,0,0,1,5.93,2.62ZM73.55,80,48,51.89V80Z",
+  };
+
   /**
    * Trả về chuỗi SVG của một biểu tượng Lucide để chèn vào markup.
    *
@@ -123,9 +134,19 @@
    *   `aria-hidden`); `className`: lớp CSS thêm vào sau `icon`.
    */
   function icon(name, opts) {
+    var filled = STATUS_ICONS[name];
     var body = ICONS[name];
-    if (!body) return "";
+    if (!body && !filled) return "";
     opts = opts || {};
+    if (filled) {
+      return (
+        '<svg class="icon' +
+        (opts.className ? " " + opts.className : "") +
+        '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="' +
+        filled +
+        '"/></svg>'
+      );
+    }
     var cls = "icon" + (opts.className ? " " + opts.className : "");
     var a11y = opts.label
       ? ' role="img" aria-label="' + esc(opts.label) + '"'
@@ -308,6 +329,7 @@
       resolution: "Nghị quyết",
       officialLetter: "Công văn",
       conclusionNotice: "Thông báo kết luận",
+      other: "Khác",
     },
     direction: { incoming: "Văn bản đến", issued: "Văn bản đi" },
     petitionType: {
@@ -325,7 +347,7 @@
       note: "Ghi chú",
     },
     role: { admin: "Quản trị viên", office: "Văn phòng Đảng ủy", standing: "Thường trực Đảng ủy" },
-    unitKind: { partyCell: "Chi bộ", board: "Ban, cơ quan", massOrg: "Đoàn thể" },
+    unitKind: { partyCell: "Chi bộ", board: "Ban", massOrg: "Đoàn thể", other: "Khác" },
     recurrence: { monthly: "Hằng tháng", quarterly: "Hằng quý" },
     deliverableKind: {
       report: "Báo cáo",
@@ -338,13 +360,13 @@
   };
 
   var STATUSES = [
-    { key: "overdue", label: "Quá hạn", icon: "circle-alert", cls: "st-overdue" },
-    { key: "dueToday", label: "Đến hạn", icon: "triangle-alert", cls: "st-due-today" },
-    { key: "dueSoon", label: "Sắp đến hạn", icon: "hourglass", cls: "st-due-soon" },
-    { key: "inProgress", label: "Đang thực hiện", icon: "loader-circle", cls: "st-in-progress" },
-    { key: "done", label: "Hoàn thành đúng hạn", icon: "circle-check", cls: "st-done" },
-    { key: "doneLate", label: "Hoàn thành trễ hạn", icon: "check-check", cls: "st-done-late" },
-    { key: "noDeadline", label: "Không thời hạn", icon: "infinity", cls: "st-no-deadline" },
+    { key: "overdue", label: "Quá hạn", icon: "st-overdue", cls: "st-overdue" },
+    { key: "dueToday", label: "Đến hạn", icon: "st-dueToday", cls: "st-due-today" },
+    { key: "dueSoon", label: "Sắp đến hạn", icon: "st-dueSoon", cls: "st-due-soon" },
+    { key: "inProgress", label: "Đang thực hiện", icon: "st-inProgress", cls: "st-in-progress" },
+    { key: "done", label: "Hoàn thành đúng hạn", icon: "st-done", cls: "st-done" },
+    { key: "doneLate", label: "Hoàn thành trễ hạn", icon: "st-doneLate", cls: "st-done-late" },
+    { key: "noDeadline", label: "Không thời hạn", icon: "st-noDeadline", cls: "st-no-deadline" },
   ];
 
   /**
@@ -417,7 +439,7 @@
     if (status === "doneLate") return "Trễ " + diffDays(item.deadline, item.completedAt) + " ngày";
     var left = diffDays(TODAY, item.deadline);
     if (left < 0) return "Quá hạn " + -left + " ngày";
-    if (left === 0) return "Hạn hôm nay";
+    if (left === 0) return "Hôm nay";
     return "Còn " + left + " ngày";
   }
 
@@ -569,7 +591,7 @@
   function unitOptions(selected, opts) {
     opts = opts || {};
     var chosen = [].concat(selected || []);
-    var kinds = opts.kinds || ["board", "massOrg", "partyCell"];
+    var kinds = opts.kinds || ["board", "massOrg", "partyCell", "other"];
     var html =
       opts.placeholder !== undefined
         ? '<option value="">' + esc(opts.placeholder) + "</option>"
@@ -768,7 +790,10 @@
       open: 0,
     };
     tasks.forEach(function (t) {
-      if (!t.deadline || t.deadline < opts.start || t.deadline > opts.end) return;
+      // As in the app: a task belongs to the period of its assigned date; tasks without a
+      // deadline count too (open while not done, on time once done).
+      var assigned = t.assignedDate || t.deadline;
+      if (!assigned || assigned < opts.start || assigned > opts.end) return;
       var key;
       var name;
       if (opts.groupBy === "person") {
@@ -893,6 +918,7 @@
       documentId: documentId,
       status: "pending",
       createdAt: nowStamp(),
+      createdBy: currentUser() ? currentUser().fullName : "",
       sourceParagraphs: [doc.summary + ".", "1. " + s1, "2. " + s2, "3. " + s3],
       tasks: [
         {
@@ -1263,6 +1289,85 @@
         draw();
       },
     };
+  }
+
+  /**
+   * Trả về HTML thẻ "Tệp đính kèm" như ứng dụng: tên các tệp đã có, rồi ô chọn tệp và nút tải lên
+   * (gỡ với vai trò chỉ xem). Bản mẫu chỉ ghi lại tên tệp, không tải tệp lên.
+   *
+   * @param names - Tên các tệp đã có.
+   * @param hint - Dòng nhắc trên ô chọn tệp (mặc định "Mỗi tệp tối đa 20 MB.").
+   */
+  function filesCard(names, hint) {
+    return (
+      '<section class="card" aria-labelledby="files-title"><div class="card-header"><h2 class="section-title" id="files-title">Tệp đính kèm</h2></div>' +
+      (names.length
+        ? '<ul class="file-list">' +
+          names
+            .map(function (n) {
+              return '<li><span class="file-chip">' + icon("paperclip") + esc(n) + "</span></li>";
+            })
+            .join("") +
+          "</ul>"
+        : '<p class="muted">Chưa có dữ liệu</p>') +
+      '<div class="file-upload" data-requires="edit"><p class="small"><strong>' +
+      esc(hint || "Mỗi tệp tối đa 20 MB.") +
+      "</strong></p>" +
+      '<div class="file-pick"><label class="btn" for="file-input">' +
+      icon("paperclip") +
+      'Chọn tệp</label><input type="file" id="file-input" class="visually-hidden" multiple><span class="small muted" id="file-name">Chưa chọn tệp</span></div>' +
+      '<button type="button" class="btn" id="file-upload" disabled>' +
+      icon("upload") +
+      "Tải tệp lên</button></div></section>"
+    );
+  }
+
+  /**
+   * Gắn ô chọn tệp và nút "Tải tệp lên" của `filesCard`.
+   *
+   * @param onUpload - Nhận mảng tên tệp đã chọn khi bấm "Tải tệp lên".
+   */
+  function wireFiles(onUpload) {
+    var input = document.getElementById("file-input");
+    var button = document.getElementById("file-upload");
+    if (!input || !button) return;
+    input.addEventListener("change", function () {
+      var names = Array.prototype.map.call(input.files, function (f) {
+        return f.name;
+      });
+      document.getElementById("file-name").textContent = names.length
+        ? names.join(", ")
+        : "Chưa chọn tệp";
+      button.disabled = !names.length;
+    });
+    button.addEventListener("click", function () {
+      onUpload(
+        Array.prototype.map.call(input.files, function (f) {
+          return f.name;
+        }),
+      );
+    });
+  }
+
+  /** Trả về HTML nút "Bộ lọc" (chỉ hiện dưới 768px) mở hoặc đóng thẻ lọc có `id` là `formId`. */
+  function filterToggle(formId) {
+    return (
+      '<button type="button" class="btn filter-toggle" data-filter-toggle aria-controls="' +
+      formId +
+      '" aria-expanded="false">' +
+      icon("filter") +
+      "Bộ lọc</button>"
+    );
+  }
+
+  /** Trả về HTML hai nút cuối thẻ lọc như ứng dụng: "Bỏ lọc" (đặt lại) và "Lọc" (áp dụng). */
+  function filterActions(extraClass) {
+    return (
+      '<div class="filter-actions' +
+      (extraClass ? " " + extraClass : "") +
+      '"><button type="reset" class="btn">Bỏ lọc</button>' +
+      '<button type="submit" class="btn btn-primary">Lọc</button></div>'
+    );
   }
 
   /**
@@ -1784,12 +1889,6 @@
     { key: "overview", href: "overview.html", label: "Tổng quan", icon: "layout-dashboard" },
     { key: "schedule", href: "schedule.html", label: "Lịch công tác", icon: "calendar" },
     { key: "documents", href: "documents.html", label: "Văn bản", icon: "file-text" },
-    {
-      key: "conclusions",
-      href: "documents.html?type=conclusionNotice",
-      label: "Thông báo kết luận",
-      icon: "file-check",
-    },
     { key: "tasks", href: "tasks.html", label: "Nhiệm vụ", icon: "list-checks" },
     { key: "program", href: "program.html", label: "Chương trình công tác năm", icon: "book-open" },
     {
@@ -1817,7 +1916,7 @@
     {
       key: "admin-settings",
       href: "admin-settings.html",
-      label: "Ngày nghỉ, hạn đơn thư",
+      label: "Cài đặt",
       icon: "settings",
       needs: "admin",
     },
@@ -1831,7 +1930,7 @@
     "admin-units": "admin",
     "admin-settings": "admin",
     "document-new": "edit",
-    extraction: "edit",
+    "task-new": "edit",
   };
 
   /** Kiểm tra vai trò hiện tại có được mở một trang (theo `data-page`) không. */
@@ -1845,10 +1944,9 @@
 
   /** Trả về khóa mục điều hướng cần tô sáng cho trang hiện tại. */
   function activeNavKey(page) {
-    if (page === "documents" && query("type") === "conclusionNotice") return "conclusions";
     if (page === "document-new" || page === "document-detail" || page === "extraction")
       return "documents";
-    if (page === "task-detail") return "tasks";
+    if (page === "task-detail" || page === "task-new") return "tasks";
     if (page === "petition-detail") return "petitions";
     return page;
   }
@@ -1866,6 +1964,48 @@
       esc(item.label) +
       "</span></a></li>"
     );
+  }
+
+  /**
+   * Mở hộp thoại "Đổi mật khẩu" như ứng dụng. Bản mẫu không lưu mật khẩu: chỉ kiểm tra độ dài
+   * mật khẩu mới (8 đến 72 ký tự) rồi báo đã đổi.
+   */
+  function openPasswordDialog() {
+    var dialog = document.createElement("dialog");
+    dialog.className = "dialog dialog-sm";
+    dialog.setAttribute("aria-labelledby", "pw-title");
+    dialog.innerHTML =
+      '<form novalidate><div class="dialog-header"><h2 id="pw-title">Đổi mật khẩu</h2>' +
+      '<button type="button" class="btn btn-ghost btn-icon" data-dialog-close aria-label="Đóng">' +
+      icon("x") +
+      '</button></div><div class="dialog-body">' +
+      '<div class="field"><label for="pw-current">Mật khẩu hiện tại</label>' +
+      '<input type="password" id="pw-current" autocomplete="current-password" required></div>' +
+      '<div class="field"><label for="pw-new">Mật khẩu mới</label>' +
+      '<input type="password" id="pw-new" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="pw-help">' +
+      '<p class="help" id="pw-help">Mật khẩu mới cần từ 8 đến 72 ký tự.</p></div>' +
+      '<p class="error" id="pw-error" role="alert" hidden></p></div>' +
+      '<div class="dialog-footer"><button type="button" class="btn" data-dialog-close>Hủy</button>' +
+      '<button type="submit" class="btn btn-primary">Lưu</button></div></form>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener("close", function () {
+      dialog.remove();
+    });
+    dialog.querySelector("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var current = dialog.querySelector("#pw-current").value;
+      var next = dialog.querySelector("#pw-new").value;
+      var err = dialog.querySelector("#pw-error");
+      if (!current || next.length < 8 || next.length > 72) {
+        err.textContent = "Mật khẩu hiện tại không đúng hoặc mật khẩu mới chưa đạt yêu cầu.";
+        err.hidden = false;
+        return;
+      }
+      dialog.close();
+      toast("Đã đổi mật khẩu.");
+    });
+    openDialog(dialog);
+    dialog.querySelector("#pw-current").focus();
   }
 
   /**
@@ -1916,10 +2056,13 @@
       '<div class="sidebar-user"><strong>' +
       esc(user ? user.fullName : "") +
       "</strong>" +
-      esc(user ? user.position : "") +
-      '<br><a href="index.html" data-logout>' +
+      esc(user ? user.position || label("role", role) : "") +
+      '<div class="sidebar-user-actions"><button type="button" data-change-password>' +
+      icon("key-round") +
+      "Đổi mật khẩu</button>" +
+      '<a href="index.html" data-logout>' +
       icon("log-out") +
-      "Đăng xuất</a></div>" +
+      "Đăng xuất</a></div></div>" +
       "</aside>" +
       '<div class="drawer-backdrop" data-drawer-close></div>' +
       '<div class="main">' +
@@ -1992,6 +2135,10 @@
     });
 
     shell.querySelector("[data-logout]").addEventListener("click", logout);
+    shell.querySelector("[data-change-password]").addEventListener("click", function () {
+      setDrawer(false);
+      openPasswordDialog();
+    });
     shell.querySelector("#demo-role").addEventListener("change", function (e) {
       setRole(e.target.value);
       window.location.reload();
@@ -2013,13 +2160,7 @@
       pageAllowed = false;
       page.innerHTML =
         '<div class="card">' +
-        emptyState({
-          icon: "lock",
-          title: "Không có quyền truy cập",
-          text: "Vai trò " + label("role", role) + " không được mở mục này.",
-          action:
-            '<a class="btn" href="overview.html">' + icon("arrow-left") + "Về trang tổng quan</a>",
-        }) +
+        emptyState({ icon: "lock", title: "Tài khoản không có quyền mở trang này." }) +
         "</div>";
     }
   }
@@ -2063,6 +2204,15 @@
   /** Gắn các thao tác chung: nút mở/đóng hộp thoại khai báo bằng thuộc tính `data-dialog-*`. */
   function wireGlobal() {
     document.addEventListener("click", function (e) {
+      // "Bộ lọc" button on phones: shows or hides the filter card named by `aria-controls`.
+      var toggle = e.target.closest("[data-filter-toggle]");
+      if (toggle) {
+        var card = document.getElementById(toggle.getAttribute("aria-controls"));
+        var open = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (card) card.classList.toggle("is-open", open);
+        return;
+      }
       var opener = e.target.closest("[data-dialog-open]");
       if (opener) {
         openDialog(opener.getAttribute("data-dialog-open"));
@@ -2140,6 +2290,10 @@
     notFound: notFound,
     renderTable: renderTable,
     downloadCsv: downloadCsv,
+    filterToggle: filterToggle,
+    filesCard: filesCard,
+    wireFiles: wireFiles,
+    filterActions: filterActions,
     query: query,
     upgradeSelects: upgradeSelects,
     refreshSelect: refreshSelect,

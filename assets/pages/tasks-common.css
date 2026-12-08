@@ -1,11 +1,4 @@
 /* Styles shared by the document and task pages (loaded with tasks-common.js). */
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
 /* Wide text column in data tables: keeps long Vietnamese text readable on desktop. */
 @media (min-width: 641px) {
   .table .col-wide {
@@ -21,4 +14,44 @@
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* Coordinating units as a 3-column checkbox grid, as in the app's task form. */
+.unit-checks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.unit-checks legend {
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 16px;
+}
+
+@media (max-width: 1023px) {
+  .check-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .check-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.task-source {
+  margin-bottom: 16px;
+}
+
+.task-form-actions {
+  margin-top: 16px;
 }

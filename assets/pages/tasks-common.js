@@ -210,7 +210,7 @@
       '<div class="form-grid">' +
       '<div class="field"><label for="' +
       prefix +
-      '-direction">Chiều văn bản' +
+      '-direction">Văn bản đến, đi' +
       req +
       '</label><select class="select" id="' +
       prefix +
@@ -223,7 +223,7 @@
             '"' +
             (d.direction === k ? " selected" : "") +
             ">" +
-            (k === "incoming" ? "Văn bản đến" : "Văn bản Đảng ủy xã ban hành") +
+            App.label("direction", k) +
             "</option>"
           );
         })
@@ -240,13 +240,9 @@
       "</select></div>" +
       textField(prefix + "-number", "Số, ký hiệu", d.number, {
         required: true,
-        placeholder: "Ví dụ: 45-KH/TU",
       }) +
       textField(prefix + "-date", "Ngày ban hành", d.issueDate, { required: true, type: "date" }) +
-      textField(prefix + "-body", "Cơ quan ban hành", d.issuingBody, {
-        required: true,
-        placeholder: "Ví dụ: Tỉnh ủy Hà Tĩnh",
-      }) +
+      textField(prefix + "-body", "Cơ quan ban hành", d.issuingBody, { required: true }) +
       textField(prefix + "-signer", "Người ký", d.signer) +
       '<div class="field span-2"><label for="' +
       prefix +
@@ -465,7 +461,7 @@
       leadUnitId: v.leadUnitId,
       coordinatingUnitIds: v.coordinatingUnitIds || [],
       assignee: v.assignee || "",
-      assignedDate: App.TODAY,
+      assignedDate: v.assignedDate || App.TODAY,
       deadline: v.deadline || null,
       completedAt: null,
       deliverable: null,
@@ -480,6 +476,141 @@
     if (createdVia) task.createdVia = createdVia;
     App.store.get().tasks.push(task);
     return task;
+  }
+
+  /* ---------------- Task form (as in the app) ---------------- */
+
+  /**
+   * Trả về HTML biểu mẫu nhiệm vụ giống trang "Thêm nhiệm vụ" của ứng dụng: nội dung, đơn vị chủ
+   * trì và người phụ trách, đơn vị phối hợp dạng ô đánh dấu, ngày giao và hạn, định kỳ.
+   *
+   * Vì sao: trang thêm nhiệm vụ và hộp thoại sửa nhiệm vụ dùng chung một bộ ô như ứng dụng.
+   *
+   * @param prefix - Tiền tố `id` của các ô.
+   * @param v - Giá trị ban đầu (`content`, `leadUnitId`, `assignee`, `coordinatingUnitIds`,
+   *   `assignedDate`, `deadline`, `recurrence`).
+   */
+  function appFormHtml(prefix, v) {
+    v = v || {};
+    var coord = v.coordinatingUnitIds || [];
+    var units = App.store
+      .get()
+      .units.filter(function (u) {
+        return !u.retired;
+      })
+      .sort(function (a, b) {
+        return a.name.localeCompare(b.name, "vi");
+      });
+    var rec = v.recurrence || "";
+    return (
+      '<div class="form-grid">' +
+      '<div class="field span-2"><label for="' +
+      prefix +
+      '-content">Nội dung nhiệm vụ</label><textarea id="' +
+      prefix +
+      '-content" rows="4" required>' +
+      esc(v.content || "") +
+      "</textarea></div>" +
+      '<div class="field"><label for="' +
+      prefix +
+      '-lead">Đơn vị chủ trì</label><select class="select" id="' +
+      prefix +
+      '-lead">' +
+      App.unitOptions(v.leadUnitId || "", { placeholder: "Chọn đơn vị" }) +
+      "</select></div>" +
+      '<div class="field"><label for="' +
+      prefix +
+      '-assignee">Người phụ trách</label><input type="text" id="' +
+      prefix +
+      '-assignee" autocomplete="off" value="' +
+      esc(v.assignee || "") +
+      '"></div>' +
+      '<fieldset class="field span-2 unit-checks"><legend>Đơn vị phối hợp</legend><div class="check-grid">' +
+      units
+        .map(function (u) {
+          return (
+            '<label class="check"><input type="checkbox" name="' +
+            prefix +
+            '-coord" value="' +
+            esc(u.id) +
+            '"' +
+            (coord.indexOf(u.id) >= 0 ? " checked" : "") +
+            ">" +
+            esc(u.name) +
+            "</label>"
+          );
+        })
+        .join("") +
+      "</div></fieldset>" +
+      textField(prefix + "-assigned", "Ngày giao", v.assignedDate || App.TODAY, { type: "date" }) +
+      textField(prefix + "-deadline", "Hạn hoàn thành", v.deadline || "", { type: "date" }) +
+      '<div class="field"><label for="' +
+      prefix +
+      '-recurrence">Định kỳ</label><select class="select" id="' +
+      prefix +
+      '-recurrence">' +
+      [
+        ["", "Không định kỳ"],
+        ["monthly", "Hằng tháng"],
+        ["quarterly", "Hằng quý"],
+      ]
+        .map(function (o) {
+          return (
+            '<option value="' +
+            o[0] +
+            '"' +
+            (o[0] === rec ? " selected" : "") +
+            ">" +
+            o[1] +
+            "</option>"
+          );
+        })
+        .join("") +
+      "</select></div></div>"
+    );
+  }
+
+  /** Đọc các ô do `appFormHtml` dựng; hạn để trống → nhiệm vụ không thời hạn (`null`). */
+  function readAppForm(prefix) {
+    var get = function (s) {
+      return document.getElementById(prefix + "-" + s);
+    };
+    return {
+      content: get("content").value.trim(),
+      leadUnitId: get("lead").value || null,
+      assignee: get("assignee").value.trim(),
+      coordinatingUnitIds: Array.prototype.map.call(
+        document.querySelectorAll('input[name="' + prefix + '-coord"]:checked'),
+        function (i) {
+          return i.value;
+        },
+      ),
+      assignedDate: get("assigned").value || App.TODAY,
+      deadline: get("deadline").value || null,
+      recurrence: get("recurrence").value || null,
+    };
+  }
+
+  /**
+   * Trả về danh sách kiểm tra cho biểu mẫu `appFormHtml`, với câu báo lỗi của ứng dụng.
+   *
+   * Thiếu nội dung hoặc đơn vị chủ trì → lỗi. Hạn trước ngày giao → lỗi ở ô hạn.
+   */
+  function appFormChecks(prefix) {
+    var v = readAppForm(prefix);
+    var get = function (s) {
+      return document.getElementById(prefix + "-" + s);
+    };
+    return [
+      [get("content"), v.content ? "" : "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại."],
+      [get("lead"), v.leadUnitId ? "" : "Vui lòng chọn đơn vị chủ trì."],
+      [
+        get("deadline"),
+        v.deadline && v.deadline < v.assignedDate
+          ? "Hạn hoàn thành không được trước ngày giao (" + App.fmtDate(v.assignedDate) + ")."
+          : "",
+      ],
+    ];
   }
 
   /* ---------------- Dialogs ---------------- */
@@ -581,5 +712,8 @@
     createTask: createTask,
     formDialog: formDialog,
     openTaskDialog: openTaskDialog,
+    appFormHtml: appFormHtml,
+    readAppForm: readAppForm,
+    appFormChecks: appFormChecks,
   };
 })();

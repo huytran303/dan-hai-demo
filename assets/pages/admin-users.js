@@ -73,60 +73,37 @@
 
   /** Trả về danh sách tài khoản khớp ô tìm kiếm (không phân biệt dấu) và bộ lọc vai trò. */
   function filtered() {
-    var q = fold(document.getElementById("u-search").value.trim());
-    var role = document.getElementById("u-role").value;
-    return App.store.get().accounts.filter(function (a) {
-      if (role && a.role !== role) return false;
-      return !q || fold(a.fullName + " " + a.username + " " + a.position).indexOf(q) >= 0;
-    });
+    return App.store.get().accounts.slice();
   }
 
-  /** Bỏ dấu tiếng Việt và chữ hoa để so khớp tìm kiếm ("Đức" khớp "duc"). */
-  function fold(text) {
-    return String(text)
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "D")
-      .toLowerCase();
-  }
-
-  /** Trả về HTML các nút thao tác của một dòng; nút khóa bị vô hiệu kèm lý do khi cần. */
+  /**
+   * Trả về HTML các nút thao tác của một dòng như ứng dụng: "Sửa", "Khóa tài khoản" (hoặc "Mở
+   * khóa tài khoản"), "Đặt lại mật khẩu". Tài khoản được bảo vệ (chính mình, quản trị viên cuối
+   * cùng) không có nút khóa.
+   */
   function actionsCell(a) {
-    var reason = a.locked ? "" : protectReason(a);
-    var lockBtn = a.locked
-      ? '<button type="button" class="btn btn-sm" data-act="unlock" data-id="' +
+    var btn = function (act, ic, label) {
+      return (
+        '<button type="button" class="btn btn-sm" data-act="' +
+        act +
+        '" data-id="' +
         App.esc(a.id) +
         '">' +
-        App.icon("lock-open") +
-        "Mở khóa</button>"
-      : '<button type="button" class="btn btn-sm" data-act="lock" data-id="' +
-        App.esc(a.id) +
-        '"' +
-        (reason ? ' disabled aria-describedby="why-' + App.esc(a.id) + '"' : "") +
-        ">" +
-        App.icon("lock") +
-        "Khóa</button>";
+        App.icon(ic) +
+        label +
+        "</button>"
+      );
+    };
     return (
       '<div class="actions">' +
-      '<button type="button" class="btn btn-sm" data-act="edit" data-id="' +
-      App.esc(a.id) +
-      '">' +
-      App.icon("pencil") +
-      "Sửa</button>" +
-      lockBtn +
-      '<button type="button" class="btn btn-sm" data-act="reset" data-id="' +
-      App.esc(a.id) +
-      '">' +
-      App.icon("key-round") +
-      "Đặt lại mật khẩu</button></div>" +
-      (reason
-        ? '<p class="small muted users-why" id="why-' +
-          App.esc(a.id) +
-          '">' +
-          App.esc(reason) +
-          "</p>"
-        : "")
+      btn("edit", "pencil", "Sửa") +
+      (a.locked
+        ? btn("unlock", "lock-open", "Mở khóa tài khoản")
+        : protectReason(a)
+          ? ""
+          : btn("lock", "lock", "Khóa tài khoản")) +
+      btn("reset", "key-round", "Đặt lại mật khẩu") +
+      "</div>"
     );
   }
 
@@ -137,7 +114,6 @@
       table.update(rows);
       return;
     }
-    var me = App.currentUser();
     table = App.renderTable(document.getElementById("users-table"), {
       caption: "Danh sách tài khoản",
       rows: rows,
@@ -155,7 +131,6 @@
               "<strong>" +
               App.esc(a.fullName) +
               "</strong>" +
-              (me && me.id === a.id ? ' <span class="muted small">(tài khoản đang dùng)</span>' : "") +
               (a.mustChangePassword
                 ? '<br><span class="small muted">Chờ đổi mật khẩu lần đầu</span>'
                 : "")
@@ -170,16 +145,26 @@
           },
         },
         {
-          key: "role",
-          label: "Vai trò",
+          key: "position",
+          label: "Chức vụ",
           render: function (a) {
-            return App.esc(App.label("role", a.role));
+            return App.esc(a.position || "—");
           },
         },
-        { key: "position", label: "Chức vụ" },
+        {
+          key: "role",
+          label: "Vai trò",
+          className: "center",
+          render: function (a) {
+            return App.esc(
+              a.role === "standing" ? "Thường trực Đảng ủy (chỉ xem)" : App.label("role", a.role),
+            );
+          },
+        },
         {
           key: "locked",
           label: "Trạng thái",
+          className: "center nowrap",
           render: function (a) {
             return a.locked
               ? '<span class="badge">' + App.icon("lock") + "Đã khóa</span>"
@@ -189,11 +174,9 @@
         {
           key: "lastLoginAt",
           label: "Đăng nhập gần nhất",
-          className: "num",
+          className: "center",
           render: function (a) {
-            return a.lastLoginAt
-              ? App.esc(App.fmtDateTime(a.lastLoginAt))
-              : '<span class="muted">Chưa đăng nhập</span>';
+            return a.lastLoginAt ? App.esc(App.fmtDateTime(a.lastLoginAt)) : "Chưa đăng nhập";
           },
         },
         { key: "", label: "Thao tác", render: actionsCell },
@@ -370,17 +353,10 @@
       return '<option value="' + r + '">' + App.esc(App.label("role", r)) + "</option>";
     }).join("");
     document.getElementById("page").innerHTML =
-      '<div class="page-header"><div><p>Tài khoản đăng nhập của Thường trực và Văn phòng Đảng ủy. Quản trị viên tạo tài khoản, khóa khi người dùng nghỉ việc và đặt lại mật khẩu khi người dùng quên.</p></div>' +
+      '<div class="page-header">' +
       '<div class="actions"><button type="button" class="btn btn-primary" id="add-user">' +
       App.icon("plus") +
       "Thêm tài khoản</button></div></div>" +
-      '<div class="toolbar" role="search" aria-label="Lọc tài khoản">' +
-      '<div class="field field-grow"><label for="u-search">Tìm kiếm</label>' +
-      '<input type="search" id="u-search" autocomplete="off" spellcheck="false" placeholder="Họ tên, tên đăng nhập, chức vụ…"></div>' +
-      '<div class="field"><label for="u-role">Vai trò</label><select class="select" id="u-role">' +
-      '<option value="">Tất cả vai trò</option>' +
-      roleOptions +
-      "</select></div></div>" +
       '<div class="card card-flush" id="users-table"></div>' +
       // Add / edit dialog
       '<dialog class="dialog" id="user-dialog" aria-labelledby="user-title"><form id="user-form" novalidate>' +
@@ -421,8 +397,6 @@
       "<span>Mật khẩu này chỉ hiện một lần. Ghi lại và chuyển cho người dùng; họ phải đổi mật khẩu ở lần đăng nhập kế tiếp.</span></p></div>" +
       '<div class="dialog-footer"><button class="btn btn-primary" value="ok">Đã ghi lại</button></div></form></dialog>';
 
-    document.getElementById("u-search").addEventListener("input", draw);
-    document.getElementById("u-role").addEventListener("change", draw);
     document.getElementById("add-user").addEventListener("click", function () {
       openForm(null);
     });

@@ -365,7 +365,30 @@ time,
   font-weight: 500;
 }
 
-.sidebar-user a {
+.sidebar-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  margin-top: 4px;
+}
+
+.sidebar-user-actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.sidebar-user-actions button:hover,
+.sidebar-user a:hover {
+  color: var(--color-bg-app);
+}
+
+.sidebar-user a,
+.sidebar-user-actions button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -535,6 +558,78 @@ time,
 .page-header p {
   margin-top: 4px;
   color: var(--color-muted-app);
+}
+
+/* Pages whose header holds only buttons (as in the app): push them to the right. */
+.page-header > .actions:only-child {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+
+/* Filter card as in the app: labelled fields on a 4-column grid, "Bỏ lọc" and "Lọc" at the end. */
+.filter-card {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  background: var(--color-bg-app);
+  border: 1px solid var(--color-border-app);
+  border-radius: var(--radius-card);
+}
+
+.filter-card > .span-2 {
+  grid-column: span 2;
+}
+
+.filter-card > .filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.filter-card > .filter-actions.inline {
+  grid-column: auto;
+}
+
+@media (min-width: 641px) {
+  .filter-card.doc-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+@media (max-width: 1023px) {
+  .filter-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-card > .span-2 {
+    grid-column: auto;
+  }
+}
+
+/* Below 768px the app hides the filter card behind a "Bộ lọc" button. */
+.btn.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .btn.filter-toggle {
+    display: inline-flex;
+  }
+
+  .filter-card.collapsible:not(.is-open) {
+    display: none;
+  }
 }
 
 .actions {
@@ -1081,8 +1176,7 @@ select.select {
 
 /* ---------- Table ---------- */
 .table-wrap {
-  overflow: auto;
-  max-height: 70vh;
+  overflow-x: auto;
   overscroll-behavior-x: contain;
 }
 
@@ -1113,6 +1207,36 @@ select.select {
   white-space: nowrap;
   border-bottom: 0;
   box-shadow: inset 0 -1px 0 var(--color-border-app);
+}
+
+.table th {
+  vertical-align: middle;
+}
+
+/* Vertical rules between columns from 640px up, as in the app, so the eye can follow a column. */
+@media (min-width: 641px) {
+  .table th + th,
+  .table td + td {
+    border-left: 1px solid var(--color-border-app);
+  }
+}
+
+.table .center {
+  text-align: center;
+}
+
+/* Stacked tables on phones: labels on the left, values start-aligned. */
+@media (max-width: 640px) {
+  .table .center {
+    text-align: left;
+  }
+}
+
+/* As in the app's task table: from 641px to 1279px drop the less important columns. */
+@media (min-width: 641px) and (max-width: 1279px) {
+  .table .hide-mid {
+    display: none;
+  }
 }
 
 .table tbody tr:last-child > * {
@@ -1199,7 +1323,7 @@ select.select {
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   max-width: 100%;
   padding: 2px 10px 2px 8px;
   border-radius: 999px;
@@ -1642,4 +1766,124 @@ mark {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Vertical stack of cards with the app's 16px gap. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ---------- Attachments card (as in the app) ---------- */
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border-app);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.file-upload {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-app);
+}
+
+.file-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-pick:focus-within .btn {
+  outline: 2px solid var(--color-primary-app);
+  outline-offset: 2px;
+}
+
+/* ---------- Switch (checkbox with role="switch"), as in the app ---------- */
+.switch-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--color-border-app);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-bg-app);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: transform 150ms ease;
+}
+
+.switch:checked {
+  background: var(--color-primary-app);
+}
+
+.switch:checked::after {
+  transform: translateX(16px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-primary-app);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+}
+
+/* Units filter card: kind select and the switch on one row. */
+.units-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 24px;
+}
+
+.units-filter > .field {
+  flex: 0 1 18rem;
+  min-width: 0;
 }

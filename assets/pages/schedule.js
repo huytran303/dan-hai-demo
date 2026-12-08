@@ -6,7 +6,7 @@
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   var TIME_RE = /^\d{2}:\d{2}$/;
   // Fields the query string may prefill, e.g. from the annual program page.
-  var PREFILL_FIELDS = ["date", "time", "endTime", "content", "chair", "participants", "place"];
+  var PREFILL_FIELDS = ["date", "time", "content", "chair", "participants", "place"];
 
   var week = App.weekStart(App.TODAY);
   var editingId = null;
@@ -20,6 +20,7 @@
 
   /** Trả về buổi của một giờ `HH:mm`: "Sáng" trước 12 giờ, "Chiều" trước 18 giờ, còn lại "Tối". */
   function sessionOf(time) {
+    if (!time) return "";
     if (time < "12:00") return "Sáng";
     if (time < "18:00") return "Chiều";
     return "Tối";
@@ -34,8 +35,7 @@
    * Trả về các ngày cần hiện của tuần bắt đầu từ `start`, mỗi ngày kèm các mục lịch đã sắp
    * theo giờ.
    *
-   * Vì sao: thứ Hai đến thứ Sáu luôn hiện (kể cả trống) để thấy ngày nào chưa có lịch; thứ Bảy,
-   * Chủ nhật chỉ hiện khi có lịch, giống lịch tuần giấy của cơ quan.
+   * Như ứng dụng: cả bảy ngày luôn hiện, ngày trống ghi "Chưa có lịch". Mục không có giờ đứng đầu.
    *
    * @returns Mảng `{ date, entries }`.
    */
@@ -49,175 +49,130 @@
           return s.date === date;
         })
         .sort(function (a, b) {
-          return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+          var x = a.time || "";
+          var y = b.time || "";
+          return x < y ? -1 : x > y ? 1 : 0;
         });
-      if (i < 5 || entries.length) days.push({ date: date, entries: entries });
+      days.push({ date: date, entries: entries });
     }
     return days;
   }
 
-  /** Trả về HTML hai nút sửa, xóa của một mục lịch; bị gỡ với vai trò chỉ xem. */
+  /** Trả về HTML hai nút biểu tượng sửa, xóa của một mục lịch (chỉ Văn phòng). */
   function actionsHtml(entry) {
     var name = esc(entry.content);
     return (
-      '<div class="actions entry-actions" data-requires="edit">' +
-      '<button type="button" class="btn btn-sm btn-icon" data-edit="' +
+      '<td class="schedule-actions" data-requires="edit"><div>' +
+      '<button type="button" class="btn btn-icon" data-edit="' +
       esc(entry.id) +
-      '" aria-label="Sửa lịch: ' +
+      '" aria-label="Sửa lịch công tác ' +
       name +
-      '" title="Sửa">' +
+      '">' +
       App.icon("pencil") +
-      '</button><button type="button" class="btn btn-sm btn-icon" data-delete="' +
+      '</button><button type="button" class="btn btn-icon" data-delete="' +
       esc(entry.id) +
-      '" aria-label="Xóa lịch: ' +
+      '" aria-label="Xóa lịch công tác ' +
       name +
-      '" title="Xóa">' +
+      '">' +
       App.icon("trash-2") +
-      "</button></div>"
+      "</button></div></td>"
     );
   }
 
-  /** Trả về HTML ô ngày (thứ, ngày, nhãn "Hôm nay") dùng chung cho bảng tuần. */
-  function dayLabel(date) {
+  /** Trả về HTML ô ngày: thứ, ngày, nhãn "Hôm nay" và nút "Thêm lịch" điền sẵn ngày đó. */
+  function dayCell(date, span) {
+    var today = date === App.TODAY;
+    var weekday = App.weekday(date);
     return (
-      "<strong>" +
-      esc(App.weekday(date)) +
-      '</strong><br><span class="tabular">' +
+      '<th scope="rowgroup" rowspan="' +
+      span +
+      '"' +
+      (today ? ' class="schedule-today"' : "") +
+      '><span><strong>' +
+      esc(weekday.charAt(0).toUpperCase() + weekday.slice(1)) +
+      '</strong></span><span class="schedule-date tabular">' +
       App.fmtDate(date) +
       "</span>" +
-      (date === App.TODAY ? '<br><span class="today-tag">Hôm nay</span>' : "")
+      (today ? '<strong class="today-tag">Hôm nay</strong>' : "") +
+      '<button type="button" class="btn btn-sm" data-requires="edit" data-add="' +
+      date +
+      '" aria-label="Thêm lịch ' +
+      App.fmtDate(date) +
+      '">' +
+      App.icon("plus") +
+      "Thêm lịch</button></th>"
     );
   }
 
   /**
-   * Trả về HTML bảng tuần cho màn hình rộng: nhóm theo ngày, trong ngày nhóm theo buổi.
-   *
-   * Vì sao: ô ngày và ô buổi dùng `rowspan` như lịch tuần giấy, nên không dùng
-   * `App.renderTable` (bảng chung không gộp ô).
-   *
-   * Ngày không có lịch → một dòng "Chưa có lịch".
+   * Trả về HTML bảng tuần như ứng dụng: mỗi ngày một nhóm dòng, cột Thời gian, Nội dung, Chủ trì,
+   * Thành phần, Địa điểm. Dưới 768px, CSS xếp mỗi ngày thành một thẻ với nhãn trước từng ô.
    */
   function tableHtml(days) {
     var canEdit = App.canEdit();
-    var cols = canEdit ? 7 : 6;
+    var cols = [
+      ["time", "Thời gian"],
+      ["content", "Nội dung"],
+      ["chair", "Chủ trì"],
+      ["participants", "Thành phần"],
+      ["place", "Địa điểm"],
+    ];
     var body = days
       .map(function (d) {
-        var dayCell =
-          '<th scope="rowgroup" class="day-cell' +
-          (d.date === App.TODAY ? " is-today" : "") +
-          '" rowspan="' +
-          Math.max(1, d.entries.length) +
-          '">' +
-          dayLabel(d.date) +
-          "</th>";
+        var cell = dayCell(d.date, Math.max(1, d.entries.length));
         if (!d.entries.length) {
           return (
             "<tbody><tr>" +
-            dayCell +
+            cell +
             '<td class="muted" colspan="' +
-            cols +
+            (cols.length + (canEdit ? 1 : 0)) +
             '">Chưa có lịch</td></tr></tbody>'
           );
         }
-        var rows = d.entries.map(function (e, i) {
-          var session = sessionOf(e.time);
-          var cells = i === 0 ? dayCell : "";
-          if (i === 0 || sessionOf(d.entries[i - 1].time) !== session) {
-            var span = 1;
-            while (i + span < d.entries.length && sessionOf(d.entries[i + span].time) === session) {
-              span += 1;
-            }
-            cells += '<td class="session-cell" rowspan="' + span + '">' + session + "</td>";
-          }
-          return (
-            "<tr>" +
-            cells +
-            '<td class="tabular nowrap">' +
-            esc(timeText(e)) +
-            "</td><td>" +
-            esc(e.content) +
-            "</td><td>" +
-            esc(e.chair) +
-            "</td><td>" +
-            esc(e.participants) +
-            "</td><td>" +
-            esc(e.place) +
-            "</td>" +
-            (canEdit ? '<td data-requires="edit">' + actionsHtml(e) + "</td>" : "") +
-            "</tr>"
-          );
-        });
-        return "<tbody>" + rows.join("") + "</tbody>";
-      })
-      .join("");
-    return (
-      '<div class="table-wrap"><table class="table">' +
-      '<caption class="visually-hidden">Lịch công tác tuần</caption>' +
-      '<colgroup><col class="c-day"><col class="c-session"><col class="c-time"><col><col class="c-chair"><col class="c-part"><col class="c-place">' +
-      (canEdit ? '<col class="c-act">' : "") +
-      "</colgroup><thead><tr>" +
-      '<th scope="col">Thứ, ngày</th><th scope="col">Buổi</th><th scope="col">Thời gian</th>' +
-      '<th scope="col">Nội dung</th><th scope="col">Chủ trì</th><th scope="col">Thành phần</th><th scope="col">Địa điểm</th>' +
-      (canEdit
-        ? '<th scope="col" data-requires="edit"><span class="visually-hidden">Thao tác</span></th>'
-        : "") +
-      "</tr></thead>" +
-      body +
-      "</table></div>"
-    );
-  }
-
-  /**
-   * Trả về HTML danh sách theo ngày cho điện thoại: mỗi ngày một nhóm, mỗi mục ghi giờ, nội
-   * dung, chủ trì, thành phần, địa điểm.
-   *
-   * Trường trống → bỏ dòng đó, không hiện nhãn rỗng.
-   */
-  function listHtml(days) {
-    return days
-      .map(function (d) {
-        var items = d.entries.length
-          ? '<ul class="day-entries">' +
-            d.entries
-              .map(function (e) {
-                var meta = [
-                  ["Chủ trì", e.chair],
-                  ["Thành phần", e.participants],
-                  ["Địa điểm", e.place],
-                ]
-                  .filter(function (m) {
-                    return m[1];
-                  })
-                  .map(function (m) {
-                    return "<dt>" + m[0] + "</dt><dd>" + esc(m[1]) + "</dd>";
-                  })
-                  .join("");
-                return (
-                  '<li><p class="entry-time tabular">' +
-                  sessionOf(e.time) +
-                  " " +
-                  esc(timeText(e)) +
-                  '</p><p class="entry-content">' +
-                  esc(e.content) +
-                  "</p>" +
-                  (meta ? '<dl class="entry-meta">' + meta + "</dl>" : "") +
-                  actionsHtml(e) +
-                  "</li>"
-                );
-              })
-              .join("") +
-            "</ul>"
-          : '<p class="muted day-empty">Chưa có lịch</p>';
         return (
-          '<section class="day-group"><h3 class="day-title">' +
-          esc(App.fmtDay(d.date)) +
-          (d.date === App.TODAY ? ' <span class="today-tag">Hôm nay</span>' : "") +
-          "</h3>" +
-          items +
-          "</section>"
+          "<tbody>" +
+          d.entries
+            .map(function (e, i) {
+              return (
+                "<tr>" +
+                (i === 0 ? cell : "") +
+                cols
+                  .map(function (c) {
+                    var v = c[0] === "time" ? e.time || "Cả ngày" : e[c[0]] || "—";
+                    return (
+                      '<td class="schedule-' +
+                      c[0] +
+                      '">' +
+                      (c[0] === "content"
+                        ? ""
+                        : '<span class="schedule-label">' + c[1] + "</span>") +
+                      "<span>" +
+                      esc(v) +
+                      "</span></td>"
+                    );
+                  })
+                  .join("") +
+                (canEdit ? actionsHtml(e) : "") +
+                "</tr>"
+              );
+            })
+            .join("") +
+          "</tbody>"
         );
       })
       .join("");
+    return (
+      '<table class="schedule-grid"><caption class="visually-hidden">Lịch công tác tuần</caption><thead><tr><th scope="col">Thứ, ngày</th>' +
+      cols
+        .map(function (c) {
+          return '<th scope="col">' + c[1] + "</th>";
+        })
+        .join("") +
+      (canEdit ? '<th scope="col"><span class="visually-hidden">Thao tác</span></th>' : "") +
+      "</tr></thead>" +
+      body +
+      "</table>"
+    );
   }
 
   /** Trả về tên người ký lịch: tài khoản có chức vụ Chánh Văn phòng; không có → chuỗi rỗng. */
@@ -325,12 +280,10 @@
     }, 0);
     document.getElementById("week-title").textContent =
       "Tuần từ " + App.fmtDate(week) + " đến " + App.fmtDate(App.addDays(week, 6));
-    document.getElementById("week-count").textContent = count
-      ? count + " mục lịch trong tuần."
-      : "Chưa có lịch công tác trong tuần.";
+    document.getElementById("week-count").textContent = count + " mục lịch trong tuần.";
+    document.getElementById("week-empty").hidden = count > 0;
     document.getElementById("week-today").disabled = week === App.weekStart(App.TODAY);
     document.getElementById("week-table").innerHTML = tableHtml(days);
-    document.getElementById("week-list").innerHTML = listHtml(days);
     document.getElementById("print-doc").innerHTML = printHtml(days, week);
     syncUrl();
   }
@@ -389,13 +342,6 @@
     var f = form.elements;
     var checks = [
       [f.date, !isDate(f.date.value) ? "Chọn ngày." : ""],
-      [f.time, !TIME_RE.test(f.time.value) ? "Nhập giờ bắt đầu." : ""],
-      [
-        f.endTime,
-        f.endTime.value && TIME_RE.test(f.time.value) && f.endTime.value <= f.time.value
-          ? "Giờ kết thúc phải sau giờ bắt đầu."
-          : "",
-      ],
       [f.content, !f.content.value.trim() ? "Nhập nội dung." : ""],
     ];
     var first = null;
@@ -420,8 +366,8 @@
     var f = form.elements;
     var values = {
       date: f.date.value,
-      time: f.time.value,
-      endTime: f.endTime.value || null,
+      time: f.time.value || "",
+      endTime: null,
       content: f.content.value.trim(),
       chair: f.chair.value.trim(),
       participants: f.participants.value.trim(),
@@ -456,9 +402,7 @@
       message:
         "Xóa “" +
         entry.content +
-        "” ngày " +
-        App.fmtDate(entry.date) +
-        "? Thao tác này không hoàn tác được.",
+        "”? Thao tác này không hoàn tác được.",
       confirmLabel: "Xóa",
       danger: true,
     }).then(function (ok) {
@@ -490,9 +434,7 @@
     });
     if (App.query("program")) prefill.programItemId = App.query("program");
     if (prefill.date && !isDate(prefill.date)) delete prefill.date;
-    ["time", "endTime"].forEach(function (k) {
-      if (prefill[k] && !TIME_RE.test(prefill[k])) delete prefill[k];
-    });
+    if (prefill.time && !TIME_RE.test(prefill.time)) delete prefill.time;
     return prefill;
   }
 
@@ -551,6 +493,11 @@
           App.toast("Không tìm thấy mục lịch này, có thể đã bị xóa.", "error");
           render();
         }
+        return;
+      }
+      var add = e.target.closest("[data-add]");
+      if (add) {
+        openEntry({ date: add.dataset.add });
         return;
       }
       var del = e.target.closest("[data-delete]");

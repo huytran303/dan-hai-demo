@@ -77,3 +77,20 @@
 .plain-list > li + li {
   margin-top: 6px;
 }
+
+/* Six-column filter card, as in the app. */
+@media (min-width: 1024px) {
+  .filter-card.pet-filters {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.type-chip {
+  border: 0;
+  background: var(--color-surface-app);
+  border-radius: 4px;
+}
+
+.detail-deadline {
+  color: var(--color-text-app);
+}

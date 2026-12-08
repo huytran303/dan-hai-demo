@@ -40,3 +40,32 @@
 .td-quote {
   font-style: italic;
 }
+
+.td-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.td-ext {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.td-ext > li {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border-app);
+  overflow-wrap: anywhere;
+}
+
+.td-ext > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.td-ext strong {
+  font-weight: 500;
+}

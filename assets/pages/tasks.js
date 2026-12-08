@@ -24,7 +24,7 @@
    * Trả về danh sách khóa trạng thái của giá trị lọc, hoặc `null` nếu giá trị không hợp lệ.
    *
    * Vì sao: trang tổng quan và thống kê gửi một khóa, nhiều khóa cách nhau bằng dấu phẩy
-   * (`dueToday,dueSoon`), hoặc `open` (chưa xong và chưa quá hạn).
+   * (`dueToday,dueSoon`), `open` (chưa hoàn thành) hoặc `closed` (đã hoàn thành).
    *
    * Chuỗi rỗng → mảng rỗng (không lọc). Có khóa lạ → `null`.
    */
@@ -33,7 +33,11 @@
     var keys = [];
     var ok = value.split(",").every(function (k) {
       if (k === "open") {
-        keys.push("dueToday", "dueSoon", "inProgress");
+        keys.push("overdue", "dueToday", "dueSoon", "inProgress", "noDeadline");
+        return true;
+      }
+      if (k === "closed") {
+        keys.push("done", "doneLate");
         return true;
       }
       keys.push(k);
@@ -44,11 +48,11 @@
 
   /** Trả về nhãn của một giá trị lọc trạng thái nhiều khóa, ví dụ "Đến hạn, Sắp đến hạn". */
   function statusSetLabel(value) {
-    if (value === "open") return "Chưa xong, chưa quá hạn";
+    var names = { open: "Chưa hoàn thành", closed: "Đã hoàn thành" };
     return value
       .split(",")
       .map(function (k) {
-        return k === "open" ? "Chưa xong, chưa quá hạn" : App.statusInfo(k).label;
+        return names[k] || App.statusInfo(k).label;
       })
       .join(", ");
   }
@@ -87,7 +91,9 @@
         return false;
       }
       if (f.unit && t.leadUnitId !== f.unit) return false;
-      if (f.person && t.assignee !== f.person) return false;
+      if (f.person && TaskCommon.fold(t.assignee).indexOf(TaskCommon.fold(f.person.trim())) < 0) {
+        return false;
+      }
       if (f.docType && sourceKind(t) !== f.docType) return false;
       if ((f.from || f.to) && !t.deadline) return false;
       if (f.from && t.deadline < f.from) return false;
@@ -121,23 +127,6 @@
     });
   }
 
-  /**
-   * Trả về danh sách tên người phụ trách khác nhau, sắp theo tiếng Việt.
-   *
-   * @param extra - Tên lấy từ URL; được thêm vào nếu không có nhiệm vụ nào mang tên này, để ô
-   *   chọn vẫn hiện đúng bộ lọc đang áp dụng.
-   */
-  function people(extra) {
-    var seen = {};
-    if (extra) seen[extra] = true;
-    App.store.get().tasks.forEach(function (t) {
-      if (t.assignee) seen[t.assignee] = true;
-    });
-    return Object.keys(seen).sort(function (a, b) {
-      return a.localeCompare(b, "vi");
-    });
-  }
-
   /** Trả về HTML `<option>` từ danh sách `[value, label]`, chọn sẵn `selected`. */
   function options(pairs, selected) {
     return pairs
@@ -159,27 +148,23 @@
   function init() {
     var f = readFilters();
     var page = document.getElementById("page");
-    var sourcePairs = [["", "Tất cả"]]
-      .concat(
-        Object.keys(App.LABELS.docType).map(function (k) {
-          return [k, App.label("docType", k)];
-        }),
-      )
-      .concat([
-        ["program", "Chương trình công tác năm"],
-        ["none", "Nhiệm vụ độc lập"],
-      ]);
+    var typePairs = [["", "Tất cả"]].concat(
+      Object.keys(App.LABELS.docType).map(function (k) {
+        return [k, App.label("docType", k)];
+      }),
+    );
 
     page.innerHTML =
-      '<div class="page-header"><p>Mọi nhiệm vụ đang theo dõi. Lọc theo trạng thái, đơn vị, người phụ trách, nguồn giao và thời hạn; liên kết trên thanh địa chỉ giữ nguyên bộ lọc.</p>' +
-      '<div class="actions"><button type="button" class="btn" id="export">' +
+      '<div class="page-header"><div class="actions">' +
+      App.filterToggle("task-filters") +
+      '<button type="button" class="btn" id="export">' +
       App.icon("download") +
       "Xuất Excel</button>" +
-      '<button type="button" class="btn btn-primary" id="add-task" data-requires="edit">' +
+      '<a class="btn btn-primary" href="task-new.html" data-requires="edit">' +
       App.icon("plus") +
-      "Thêm nhiệm vụ</button></div></div>" +
-      '<form class="toolbar" id="task-filters" role="search">' +
-      '<div class="field field-grow"><label for="f-q">Tìm kiếm</label><input type="search" id="f-q" placeholder="Nội dung, số văn bản, đơn vị, người phụ trách" value="' +
+      "Thêm nhiệm vụ</a></div></div>" +
+      '<form class="filter-card collapsible" id="task-filters" role="search">' +
+      '<div class="field span-2"><label for="f-q">Tìm kiếm</label><input type="search" id="f-q" value="' +
       esc(f.q) +
       '"></div>' +
       '<div class="field"><label for="f-status">Trạng thái</label><select class="select" id="f-status">' +
@@ -188,38 +173,34 @@
           App.STATUSES.map(function (s) {
             return [s.key, s.label];
           }),
-          [["open", statusSetLabel("open")]],
+          [
+            ["open", "Chưa hoàn thành"],
+            ["closed", "Đã hoàn thành"],
+          ],
           // Giá trị nhiều khóa từ liên kết ngoài được giữ thành một lựa chọn riêng.
           f.status && f.status.indexOf(",") >= 0 ? [[f.status, statusSetLabel(f.status)]] : [],
         ),
         f.status,
       ) +
       "</select></div>" +
-      '<div class="field"><label for="f-unit">Đơn vị chủ trì</label><select class="select" id="f-unit">' +
+      '<div class="field"><label for="f-unit">Đơn vị</label><select class="select" id="f-unit">' +
       App.unitOptions(f.unit, { placeholder: "Tất cả" }) +
       "</select></div>" +
-      '<div class="field"><label for="f-person">Người phụ trách</label><select class="select" id="f-person">' +
-      options(
-        [["", "Tất cả"]].concat(
-          people(f.person).map(function (p) {
-            return [p, p];
-          }),
-        ),
-        f.person,
-      ) +
+      '<div class="field"><label for="f-person">Người phụ trách</label><input type="search" id="f-person" value="' +
+      esc(f.person) +
+      '"></div>' +
+      '<div class="field"><label for="f-docType">Loại văn bản</label><select class="select" id="f-docType">' +
+      options(typePairs, f.docType) +
       "</select></div>" +
-      '<div class="field"><label for="f-docType">Nguồn giao</label><select class="select" id="f-docType">' +
-      options(sourcePairs, f.docType) +
-      "</select></div>" +
-      '<div class="field"><label for="f-from">Hạn từ ngày</label><input type="date" id="f-from" value="' +
+      '<div class="field"><label for="f-from">Từ ngày</label><input type="date" id="f-from" value="' +
       esc(f.from) +
       '"></div>' +
       '<div class="field"><label for="f-to">Đến ngày</label><input type="date" id="f-to" value="' +
       esc(f.to) +
       '"></div>' +
-      '<div class="actions"><button type="reset" class="btn">Xóa bộ lọc</button></div>' +
+      App.filterActions() +
       "</form>" +
-      '<div class="status-chips" id="chips" role="group" aria-label="Lọc nhanh theo trạng thái"></div>' +
+      '<div class="status-chips" id="chips" role="group" aria-label="Số nhiệm vụ theo trạng thái"></div>' +
       '<section class="card card-flush" aria-labelledby="task-count"><div class="card-header"><h2 class="section-title tabular" id="task-count"></h2><span class="small muted">Sắp theo hạn, việc quá hạn lên đầu</span></div><div id="task-table"></div></section>';
     App.upgradeSelects(page);
 
@@ -228,11 +209,7 @@
       caption: "Danh sách nhiệm vụ",
       rows: [],
       columns: columns(),
-      empty: {
-        title: "Không có nhiệm vụ nào phù hợp",
-        text: "Thử bỏ bớt điều kiện lọc.",
-        action: '<button type="button" class="btn" data-clear>Xóa bộ lọc</button>',
-      },
+      empty: { icon: "search", title: "Không có dữ liệu phù hợp" },
     });
 
     var form = document.getElementById("task-filters");
@@ -277,11 +254,11 @@
       form.reset();
     }
 
+    // As in the app, filters apply when "Lọc" is pressed (form submit), not on every keystroke.
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      readForm();
     });
-    form.addEventListener("input", readForm);
-    form.addEventListener("change", readForm);
     form.addEventListener("reset", function () {
       setTimeout(function () {
         form.querySelectorAll("select.select").forEach(function (sel) {
@@ -304,18 +281,6 @@
     document.getElementById("export").addEventListener("click", function () {
       exportRows(rows);
     });
-    var add = document.getElementById("add-task");
-    if (add) {
-      add.addEventListener("click", function () {
-        TaskCommon.openTaskDialog({
-          onSaved: function (task) {
-            apply();
-            App.toast("Đã thêm nhiệm vụ. Mở nhiệm vụ để cập nhật tiến độ.", "info");
-            return task;
-          },
-        });
-      });
-    }
     apply();
   }
 
@@ -356,7 +321,7 @@
       },
       {
         label: "Văn bản",
-        className: "nowrap",
+        className: "center nowrap hide-mid",
         render: function (t) {
           var d = t.documentId ? App.store.find("documents", t.documentId) : null;
           if (d) {
@@ -368,7 +333,7 @@
               "</a>"
             );
           }
-          return '<span class="muted">' + (t.programItemId ? "Chương trình năm" : "–") + "</span>";
+          return "";
         },
       },
       {
@@ -379,34 +344,35 @@
       },
       {
         label: "Hạn",
-        className: "num",
+        className: "center nowrap",
         render: function (t) {
           return t.deadline ? esc(App.fmtDate(t.deadline)) : '<span class="muted">Không</span>';
         },
       },
       {
         label: "Thời gian",
-        className: "num",
+        className: "center nowrap",
         render: function (t) {
           return esc(App.daysLeftText(t));
         },
       },
       {
         label: "Trạng thái",
+        className: "center nowrap",
         render: function (t) {
           return App.statusBadge(App.getTaskStatus(t));
         },
       },
       {
         label: "Tiến độ",
-        className: "num",
+        className: "center nowrap hide-mid",
         render: function (t) {
           return TaskCommon.progressOf(t) + "%";
         },
       },
       {
         label: "Gia hạn",
-        className: "num",
+        className: "center nowrap hide-mid",
         render: function (t) {
           var n = TaskCommon.approvedExtensions(t);
           return n ? n + " lần" : "";

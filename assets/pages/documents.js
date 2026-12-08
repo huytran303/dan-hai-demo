@@ -14,8 +14,6 @@
       type: TYPES.indexOf(type) >= 0 ? type : "all",
       q: App.query("q") || "",
       direction: App.query("direction") || "",
-      from: App.query("from") || "",
-      to: App.query("to") || "",
     };
   }
 
@@ -44,8 +42,6 @@
       .get()
       .documents.filter(function (d) {
         if (f.direction && d.direction !== f.direction) return false;
-        if (f.from && d.issueDate < f.from) return false;
-        if (f.to && d.issueDate > f.to) return false;
         if (q && fold([d.number, d.summary, d.issuingBody, d.signer].join(" ")).indexOf(q) < 0)
           return false;
         return true;
@@ -72,8 +68,7 @@
     var f = readFilters();
     var page = document.getElementById("page");
     page.innerHTML =
-      '<div class="page-header"><p>Văn bản đến và văn bản Đảng ủy xã ban hành. Mở một văn bản để xem các nhiệm vụ tách từ văn bản đó.</p>' +
-      '<div class="actions"><a class="btn btn-primary" href="document-new.html" data-requires="edit">' +
+      '<div class="page-header"><div class="actions"><a class="btn btn-primary" href="document-new.html" data-requires="edit">' +
       App.icon("plus") +
       "Nhập văn bản</a></div></div>" +
       '<div class="tabs" id="doc-tabs" aria-label="Loại văn bản">' +
@@ -85,25 +80,17 @@
           (t === f.type) +
           '">' +
           esc(t === "all" ? "Tất cả" : App.label("docType", t)) +
-          ' <span class="muted tabular" data-count="' +
-          t +
-          '"></span></button>'
+          "</button>"
         );
       }).join("") +
       "</div>" +
-      '<form class="toolbar" id="doc-filters" role="search">' +
-      '<div class="field field-grow"><label for="f-q">Tìm kiếm</label><input type="search" id="f-q" placeholder="Số, trích yếu, cơ quan ban hành, người ký" value="' +
+      '<form class="filter-card doc-filters" id="doc-filters" role="search">' +
+      '<div class="field"><label for="f-q">Tìm kiếm</label><input type="search" id="f-q" value="' +
       esc(f.q) +
       '"></div>' +
-      '<div class="field"><label for="f-direction">Chiều văn bản</label><select class="select" id="f-direction">' +
-      '<option value="">Tất cả</option><option value="incoming">Văn bản đến</option><option value="issued">Văn bản Đảng ủy xã ban hành</option></select></div>' +
-      '<div class="field"><label for="f-from">Ban hành từ ngày</label><input type="date" id="f-from" value="' +
-      esc(f.from) +
-      '"></div>' +
-      '<div class="field"><label for="f-to">Đến ngày</label><input type="date" id="f-to" value="' +
-      esc(f.to) +
-      '"></div>' +
-      '<div class="actions"><button type="reset" class="btn">Xóa bộ lọc</button></div>' +
+      '<div class="field"><label for="f-direction">Văn bản đến, đi</label><select class="select" id="f-direction">' +
+      '<option value="">Tất cả</option><option value="incoming">Văn bản đến</option><option value="issued">Văn bản đi</option></select></div>' +
+      App.filterActions("inline") +
       "</form>" +
       '<section class="card card-flush" aria-labelledby="doc-count"><div class="card-header"><h2 class="section-title" id="doc-count"></h2></div><div id="doc-table"></div></section>';
 
@@ -131,7 +118,7 @@
         },
         {
           label: "Ngày ban hành",
-          className: "num",
+          className: "center nowrap",
           render: function (d) {
             return esc(App.fmtDate(d.issueDate));
           },
@@ -144,8 +131,14 @@
         },
         {
           label: "Loại",
+          className: "center",
           render: function (d) {
-            return esc(App.label("docType", d.type));
+            return (
+              esc(App.label("docType", d.type)) +
+              '<div class="small muted">' +
+              esc(App.label("direction", d.direction)) +
+              "</div>"
+            );
           },
         },
         {
@@ -157,63 +150,27 @@
         },
         {
           label: "Nhiệm vụ",
-          className: "num",
+          className: "center nowrap",
           render: function (d) {
             var c = counts[d.id];
-            if (!c) return '<span class="muted">Chưa tách</span>';
-            return (
-              '<span title="Đã hoàn thành ' +
-              c.done +
-              " trên " +
-              c.total +
-              ' nhiệm vụ">' +
-              c.done +
-              "/" +
-              c.total +
-              " xong</span>"
-            );
-          },
-        },
-        {
-          label: "Tệp",
-          render: function (d) {
-            return d.fileName
-              ? '<span title="' +
-                  esc(d.fileName) +
-                  '">' +
-                  App.icon("paperclip", { label: "Có tệp đính kèm: " + d.fileName }) +
-                  "</span>"
-              : '<span class="muted">Không có</span>';
+            return String(c ? c.total : 0);
           },
         },
       ],
-      empty: {
-        title: "Không có văn bản nào phù hợp",
-        text: "Thử bỏ bớt điều kiện lọc hoặc chọn nhóm văn bản khác.",
-      },
+      empty: { icon: "search", title: "Không có dữ liệu phù hợp" },
     });
 
     /** Đọc lại bộ lọc, cập nhật số đếm trên tab, bảng và URL. */
     function apply() {
       writeFilters(f);
       var base = filterBase(f);
-      TYPES.forEach(function (t) {
-        var n =
-          t === "all"
-            ? base.length
-            : base.filter(function (d) {
-                return d.type === t;
-              }).length;
-        page.querySelector('[data-count="' + t + '"]').textContent = n;
-      });
       var rows =
         f.type === "all"
           ? base
           : base.filter(function (d) {
               return d.type === f.type;
             });
-      document.getElementById("doc-count").textContent =
-        rows.length + " văn bản" + (f.type === "all" ? "" : " · " + App.label("docType", f.type));
+      document.getElementById("doc-count").textContent = rows.length + " văn bản";
       table.update(rows);
     }
 
@@ -222,23 +179,20 @@
       apply();
     });
     var form = document.getElementById("doc-filters");
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-    });
-    form.addEventListener("input", function () {
+    /** Đọc lại các ô lọc rồi áp dụng (khi bấm "Lọc" hoặc "Bỏ lọc", như ứng dụng). */
+    function readForm() {
       f.q = document.getElementById("f-q").value;
       f.direction = dirSel.value;
-      f.from = document.getElementById("f-from").value;
-      f.to = document.getElementById("f-to").value;
       apply();
-    });
-    form.addEventListener("change", function () {
-      form.dispatchEvent(new Event("input"));
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      readForm();
     });
     form.addEventListener("reset", function () {
       setTimeout(function () {
         App.refreshSelect(dirSel);
-        form.dispatchEvent(new Event("input"));
+        readForm();
       });
     });
     apply();

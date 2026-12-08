@@ -9,7 +9,6 @@
   var state = { view: "month", unit: "", search: "" };
   var editingId = null; // null → the item dialog adds a new item
   var removingId = null;
-  var taskItemId = null;
 
   /** Trả về dữ liệu chương trình công tác trong kho (sửa trực tiếp rồi `App.store.save`). */
   function program() {
@@ -253,11 +252,7 @@
       label: "Đơn vị chủ trì",
       className: "col-unit",
       render: function (item) {
-        var coord = App.unitNames(item.coordinatingUnitIds);
-        return (
-          esc(App.unitName(item.leadUnitId)) +
-          (coord ? '<div class="muted small">Phối hợp: ' + esc(coord) + "</div>" : "")
-        );
+        return esc(App.unitName(item.leadUnitId));
       },
     },
     {
@@ -579,75 +574,6 @@
   }
 
   /**
-   * Mở hộp thoại tạo nhiệm vụ, điền sẵn từ mục: nội dung, đơn vị chủ trì, hạn là ngày cuối kỳ
-   * của mục; đơn vị phối hợp để trống.
-   */
-  function openTaskDialog(itemId) {
-    var item = program().items.filter(function (i) {
-      return i.id === itemId;
-    })[0];
-    if (!item) return;
-    taskItemId = itemId;
-    var form = document.getElementById("task-form");
-    form.reset();
-    clearErrors(form);
-    document.getElementById("task-source").textContent =
-      "Từ mục chương trình " + periodText(item) + ". Kiểm tra lại nội dung và hạn trước khi tạo.";
-    form.content.value = item.content;
-    var lead = document.getElementById("t-lead");
-    lead.innerHTML = App.unitOptions(item.leadUnitId, { placeholder: "Chọn đơn vị…" });
-    App.refreshSelect(lead);
-    var coord = document.getElementById("t-coord");
-    coord.innerHTML = App.unitOptions([]);
-    App.refreshSelect(coord);
-    var end = itemRange(item).end;
-    form.deadline.value = end;
-    document.getElementById("t-deadline-help").textContent =
-      "Mặc định: ngày cuối " + periodText(item).toLowerCase() + ".";
-    App.openDialog("task-dialog");
-  }
-
-  /** Tạo nhiệm vụ gắn với mục chương trình, lưu và cập nhật số đã tạo trên mục. */
-  function saveTask(e) {
-    e.preventDefault();
-    var form = e.target;
-    if (!validate(form)) return;
-    var user = App.currentUser();
-    var coord = Array.prototype.filter
-      .call(form.coordinatingUnitIds.options, function (o) {
-        return o.selected && o.value;
-      })
-      .map(function (o) {
-        return o.value;
-      });
-    var task = {
-      id: App.store.newId("t"),
-      content: form.content.value.trim(),
-      documentId: null,
-      programItemId: taskItemId,
-      leadUnitId: form.leadUnitId.value,
-      coordinatingUnitIds: coord.filter(function (id) {
-        return id !== form.leadUnitId.value;
-      }),
-      assignee: form.assignee.value.trim(),
-      assignedDate: App.TODAY,
-      deadline: form.deadline.value,
-      completedAt: null,
-      deliverable: null,
-      progress: [],
-      extensions: [],
-      recurrence: null,
-      createdBy: user ? user.fullName : "",
-      createdAt: App.nowStamp(),
-    };
-    App.store.get().tasks.push(task);
-    if (!App.store.save()) return;
-    App.closeDialog("task-dialog");
-    render();
-    App.toast("Đã tạo nhiệm vụ. Nhiệm vụ đã có trong danh sách nhiệm vụ.");
-  }
-
-  /**
    * Chuyển sang trang lịch công tác với nội dung và ngày điền sẵn, hộp thoại tạo lịch mở sẵn.
    *
    * Tham số: `new=1`, `content`, `date` (`yyyy-MM-dd`), `program` (mã mục để lịch ghi nguồn).
@@ -795,6 +721,9 @@
 
   /** Dựng nội dung trang chương trình công tác năm 2027 và gắn các thao tác. */
   function init() {
+    document.querySelectorAll("[data-lead-icon]").forEach(function (el) {
+      el.insertAdjacentHTML("afterbegin", App.icon(el.getAttribute("data-lead-icon")));
+    });
     document.querySelectorAll("[data-icon]").forEach(function (el) {
       el.innerHTML = App.icon(el.getAttribute("data-icon"));
     });
@@ -831,6 +760,25 @@
     });
     if (state.view === "quarter") tabs.select("quarter");
 
+    var year = document.getElementById("f-year");
+    year.innerHTML = '<option value="' + program().year + '">' + program().year + "</option>";
+    App.refreshSelect(year);
+    document.getElementById("issued-on").textContent =
+      "Đã ban hành ngày " + App.fmtDate(program().issuedDate || program().year - 1 + "-12-20");
+    document.getElementById("export-btn").addEventListener("click", function () {
+      var items = filteredItems();
+      if (!items.length) {
+        App.toast("Không có mục nào để xuất.", "info");
+        return;
+      }
+      App.downloadCsv(
+        "chuong-trinh-" + program().year + ".csv",
+        ["Thời gian", "Nội dung", "Đơn vị chủ trì", "Sản phẩm, ghi chú"],
+        items.map(function (i) {
+          return [periodText(i), i.content, App.unitName(i.leadUnitId), i.note || ""];
+        }),
+      );
+    });
     document.getElementById("history-all").addEventListener("click", function () {
       openHistory("");
     });
@@ -847,7 +795,6 @@
         fillMonths(Number(itemForm.quarter.value), null);
       });
       document.getElementById("remove-form").addEventListener("submit", saveRemove);
-      document.getElementById("task-form").addEventListener("submit", saveTask);
     }
 
     document.getElementById("page").addEventListener("click", function (e) {
@@ -856,7 +803,7 @@
       );
       if (!el) return;
       var d = el.dataset;
-      if (d.createTask) openTaskDialog(d.createTask);
+      if (d.createTask) goCreateTask(d.createTask);
       else if (d.createSchedule) goCreateSchedule(d.createSchedule);
       else if (d.edit) openItemDialog(d.edit);
       else if (d.remove) openRemoveDialog(d.remove);

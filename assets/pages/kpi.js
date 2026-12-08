@@ -5,14 +5,6 @@
   var GROUPS = { unit: "Đơn vị", person: "Cá nhân", partyCell: "Chi bộ" };
   var KINDS = { month: "Tháng", quarter: "Quý", half: "6 tháng", year: "Năm" };
   var PERIOD_COUNT = { month: 12, quarter: 4, half: 2, year: 1 };
-  var SORTS = {
-    list: "Theo danh sách đơn vị",
-    name: "Theo tên (A–Z)",
-    assigned: "Số việc được giao (nhiều trước)",
-    overdue: "Số việc quá hạn (nhiều trước)",
-    open: "Số việc đang thực hiện (nhiều trước)",
-    rate: "Tỷ lệ đúng hạn (thấp trước)",
-  };
 
   var state = {};
   var year = 2027;
@@ -50,8 +42,6 @@
       group: GROUPS[q("group")] ? q("group") : "unit",
       kind: kind,
       period: period >= 1 && period <= PERIOD_COUNT[kind] ? period : fallback[kind],
-      unitKind: App.LABELS.unitKind[q("unitKind")] ? q("unitKind") : "",
-      sort: SORTS[q("sort")] ? q("sort") : "list",
     };
   }
 
@@ -61,8 +51,6 @@
     p.set("group", state.group);
     p.set("kind", state.kind);
     if (state.kind !== "year") p.set("period", state.period);
-    if (state.group === "unit" && state.unitKind) p.set("unitKind", state.unitKind);
-    if (state.sort !== "list") p.set("sort", state.sort);
     history.replaceState(null, "", "?" + p.toString());
   }
 
@@ -83,6 +71,13 @@
       .join("");
   }
 
+  /** Trả về lựa chọn năm: bản mẫu chỉ có dữ liệu của một năm. */
+  function yearOption() {
+    var map = {};
+    map[year] = String(year);
+    return map;
+  }
+
   /** Trả về bảng số kỳ → nhãn kỳ (ví dụ 1 → "Quý I/2027") cho loại kỳ đang chọn. */
   function periodLabels(kind) {
     var map = {};
@@ -91,51 +86,18 @@
   }
 
   /**
-   * Tính thống kê cho lựa chọn hiện tại và sắp xếp các dòng.
-   *
-   * Vì sao: mặc định giữ thứ tự danh sách đơn vị (không xếp hạng); `App.kpi` sắp theo tên nên
-   * phải sắp lại theo vị trí đơn vị trong danh sách. Cá nhân không có thứ tự danh sách → theo
-   * tên.
+   * Tính thống kê cho lựa chọn hiện tại; các dòng theo tên (như ứng dụng, không xếp hạng).
    *
    * @returns `{ range, rows, total }` của `App.kpi`, `range` là kỳ đang chọn.
    */
   function compute() {
-    var data = App.store.get();
     var range = App.periodRange(state.kind, year, state.period);
-    var tasks = data.tasks;
-    if (state.group === "unit" && state.unitKind) {
-      tasks = tasks.filter(function (t) {
-        var u = App.store.find("units", t.leadUnitId);
-        return u && u.kind === state.unitKind;
-      });
-    }
-    var result = App.kpi(tasks, { groupBy: state.group, start: range.start, end: range.end });
-    var order = {};
-    data.units.forEach(function (u, i) {
-      order[u.id] = i;
+    var result = App.kpi(App.store.get().tasks, {
+      groupBy: state.group,
+      start: range.start,
+      end: range.end,
     });
-    var rows = result.rows.slice();
-    var byList = function (a, b) {
-      return state.group === "person"
-        ? a.name.localeCompare(b.name, "vi")
-        : order[a.key] - order[b.key];
-    };
-    rows.sort(function (a, b) {
-      if (state.sort === "name") return a.name.localeCompare(b.name, "vi");
-      if (state.sort === "rate") {
-        var ra = rate(a);
-        var rb = rate(b);
-        if (ra === rb) return byList(a, b);
-        if (ra === null) return 1;
-        if (rb === null) return -1;
-        return ra - rb;
-      }
-      if (state.sort !== "list" && b[state.sort] !== a[state.sort]) {
-        return b[state.sort] - a[state.sort];
-      }
-      return byList(a, b);
-    });
-    return { range: range, rows: rows, total: result.total };
+    return { range: range, rows: result.rows, total: result.total };
   }
 
   /**
@@ -150,7 +112,7 @@
   function numLink(row, value, status, what, range) {
     if (!value) return '<span class="muted">0</span>';
     var p = new URLSearchParams();
-    p.set(state.group === "person" ? "person" : "unit", row.key);
+    if (row.key !== "total") p.set(state.group === "person" ? "person" : "unit", row.key);
     if (status) p.set("status", status);
     p.set("from", range.start);
     p.set("to", range.end);
@@ -185,7 +147,7 @@
     var range = res.range;
     var nameLabel = GROUPS[state.group];
     document.getElementById("kpi-heading").textContent =
-      range.label + " (hạn từ " + App.fmtDate(range.start) + " đến " + App.fmtDate(range.end) + ")";
+      range.label + " (giao từ " + App.fmtDate(range.start) + " đến " + App.fmtDate(range.end) + ")";
     var t = res.total;
     document.getElementById("kpi-totals").innerHTML = [
       ["Được giao", t.assigned],
@@ -210,7 +172,9 @@
         render: function (row) {
           var u = state.group === "person" ? null : App.store.find("units", row.key);
           return (
+            "<strong>" +
             App.esc(row.name) +
+            "</strong>" +
             (u && u.retired ? ' <span class="muted small">(ngừng sử dụng)</span>' : "")
           );
         },
@@ -259,11 +223,11 @@
     ];
     var empty = {
       icon: "chart-column",
-      title: "Không có nhiệm vụ nào có hạn trong " + range.label,
+      title: "Không có nhiệm vụ nào được giao trong " + range.label,
       text:
         state.group === "person"
           ? "Hoặc các nhiệm vụ trong kỳ chưa ghi tên người phụ trách."
-          : "Chọn kỳ khác hoặc bỏ bớt bộ lọc.",
+          : "Chọn kỳ khác.",
     };
     // renderTable giữ cấu hình cột lúc dựng, nên mỗi lần đổi lựa chọn dựng lại trên phần tử mới.
     var old = document.getElementById("kpi-table");
@@ -271,7 +235,7 @@
     old.replaceWith(container);
     App.renderTable(container, {
       columns: columns,
-      rows: res.rows,
+      rows: res.rows.length ? res.rows.concat([res.total]) : [],
       pageSize: 100,
       // Bảng số giữ dạng bảng trên điện thoại (cuộn ngang trong khung) để còn so được các cột.
       stack: false,
@@ -279,7 +243,6 @@
       empty: empty,
     });
     document.getElementById("kpi-person-note").hidden = state.group !== "person";
-    document.getElementById("f-unit-kind").hidden = state.group !== "unit";
     document.getElementById("f-period").hidden = state.kind === "year";
   }
 
@@ -358,36 +321,27 @@
   function init() {
     year = App.store.get().settings.year || 2027;
     readState();
-    var unitKinds = { "": "Tất cả loại đơn vị" };
-    Object.keys(App.LABELS.unitKind).forEach(function (k) {
-      unitKinds[k] = App.LABELS.unitKind[k];
-    });
     var page = document.getElementById("page");
     page.innerHTML =
-      '<div class="page-header"><div>' +
-      "<p>Chỉ đếm số việc được giao, hoàn thành đúng hạn, hoàn thành trễ và quá hạn. Không chấm điểm, không xếp hạng.</p></div>" +
-      '<div class="actions">' +
+      '<div class="page-header"><div class="actions">' +
       '<button type="button" class="btn" data-dialog-open="quarter-dialog">' +
       App.icon("file-spreadsheet") +
       "Báo cáo KPI quý</button>" +
       '<button type="button" class="btn btn-primary" id="kpi-export">' +
       App.icon("download") +
       "Xuất Excel</button></div></div>" +
-      '<div class="toolbar" role="search" aria-label="Chọn nhóm và kỳ thống kê">' +
+      '<div class="filter-card" role="search" aria-label="Chọn nhóm và kỳ thống kê">' +
       '<div class="field"><label for="kpi-group">Thống kê theo</label><select class="select" id="kpi-group">' +
       options(GROUPS, state.group) +
+      "</select></div>" +
+      '<div class="field"><label for="kpi-year">Năm</label><select class="select" id="kpi-year">' +
+      options(yearOption(), year) +
       "</select></div>" +
       '<div class="field"><label for="kpi-kind">Loại kỳ</label><select class="select" id="kpi-kind">' +
       options(KINDS, state.kind) +
       "</select></div>" +
       '<div class="field" id="f-period"><label for="kpi-period">Kỳ</label><select class="select" id="kpi-period">' +
       options(periodLabels(state.kind), state.period) +
-      "</select></div>" +
-      '<div class="field" id="f-unit-kind"><label for="kpi-unit-kind">Loại đơn vị</label><select class="select" id="kpi-unit-kind">' +
-      options(unitKinds, state.unitKind) +
-      "</select></div>" +
-      '<div class="field"><label for="kpi-sort">Sắp xếp</label><select class="select" id="kpi-sort">' +
-      options(SORTS, state.sort) +
       "</select></div></div>" +
       '<section aria-labelledby="kpi-heading" class="kpi-section">' +
       '<h2 class="section-title" id="kpi-heading"></h2>' +
@@ -395,7 +349,9 @@
       '<div class="card card-flush" id="kpi-table"></div>' +
       '<div class="kpi-notes small muted">' +
       "<p>Tỷ lệ đúng hạn = Hoàn thành đúng hạn ÷ (Hoàn thành đúng hạn + Hoàn thành trễ hạn + Quá hạn). Việc chưa đến hạn không tính vào mẫu số; không có việc nào đã đến hạn thì hiện “–”.</p>" +
-      "<p>Một việc thuộc kỳ khi hạn của việc nằm trong kỳ. Việc không thời hạn không vào thống kê. Chỉ tính đơn vị chủ trì, không tính đơn vị phối hợp.</p>" +
+      "<p>Một việc thuộc kỳ khi ngày giao nằm trong kỳ. Việc không thời hạn vẫn được đếm: chưa xong là đang thực hiện, đã xong là hoàn thành đúng hạn. Chỉ tính đơn vị chủ trì, không tính đơn vị phối hợp. Số liệu tính đến ngày " +
+      App.fmtDate(App.TODAY) +
+      ".</p>" +
       '<p id="kpi-person-note">Thống kê theo cá nhân chỉ gồm những việc có ghi tên người phụ trách; việc chỉ giao cho đơn vị không có trong bảng này.</p>' +
       "</div>" +
       '<dialog class="dialog dialog-sm" id="quarter-dialog" aria-labelledby="quarter-title">' +
@@ -435,14 +391,6 @@
     });
     periodSel.addEventListener("change", function (e) {
       state.period = Number(e.target.value);
-      render();
-    });
-    document.getElementById("kpi-unit-kind").addEventListener("change", function (e) {
-      state.unitKind = e.target.value;
-      render();
-    });
-    document.getElementById("kpi-sort").addEventListener("change", function (e) {
-      state.sort = e.target.value;
       render();
     });
     document.getElementById("kpi-export").addEventListener("click", exportTable);

@@ -52,11 +52,10 @@
   function deadlineExplanation(x) {
     var base = App.addWorkingDays(x.receivedDate, Number(x.workingDays) || 0);
     var text =
-      "Theo quy định: " +
       x.workingDays +
       " ngày làm việc kể từ " +
       App.fmtDate(x.receivedDate) +
-      ", trừ thứ Bảy, Chủ nhật và ngày nghỉ lễ, đến " +
+      ", trừ thứ Bảy, Chủ nhật và ngày nghỉ lễ. Hạn tính theo cấu hình: " +
       App.fmtDate(x.computedDeadline || base) +
       ".";
     if (x.deadlineOverride)
@@ -77,52 +76,52 @@
   /* Render                                                           */
   /* ---------------------------------------------------------------- */
 
-  /** Trả về HTML phần đầu: số đơn, loại, trạng thái, hạn và số ngày còn lại, các nút xử lý. */
+  /** Trả về HTML phần đầu như ứng dụng: số đơn, loại, tình trạng, hạn và các nút xử lý. */
   function headerHtml() {
     var st = statusOf(p);
-    var days = App.daysLeftText({ deadline: p.deadline, completedAt: p.closedDate });
-    var dup = p.duplicateOfId ? App.store.find("petitions", p.duplicateOfId) : null;
-    var actions = p.closedDate
-      ? '<button type="button" class="btn" data-requires="edit" data-act="reopen">' +
-        App.icon("rotate-ccw") +
-        "Mở lại hồ sơ</button>"
-      : '<button type="button" class="btn" data-requires="edit" data-act="forward">' +
-        App.icon("forward") +
-        "Chuyển xử lý</button>" +
-        '<button type="button" class="btn" data-requires="edit" data-act="extend">' +
-        App.icon("clock") +
-        "Gia hạn</button>" +
-        '<button type="button" class="btn" data-requires="edit" data-act="duplicate">' +
-        App.icon("copy") +
-        "Đánh dấu trùng</button>" +
-        '<button type="button" class="btn btn-primary" data-requires="edit" data-act="close">' +
-        App.icon("check") +
-        "Ghi kết quả và đóng</button>";
-    return (
-      '<p><a href="petitions.html">' +
+    var btn = function (act, ic, label, primary) {
+      return (
+        '<button type="button" class="btn' +
+        (primary ? " btn-primary" : "") +
+        '" data-requires="edit" data-act="' +
+        act +
+        '">' +
+        App.icon(ic) +
+        label +
+        "</button>"
+      );
+    };
+    var actions =
+      '<a class="btn" href="petitions.html">' +
       App.icon("arrow-left") +
-      " Sổ đơn thư</a></p>" +
-      '<div class="card"><div class="page-header"><div>' +
+      "Sổ đơn thư</a>" +
+      btn("edit", "pencil", "Sửa thông tin") +
+      (p.closedDate
+        ? btn("reopen", "rotate-ccw", "Mở lại hồ sơ")
+        : btn("forward", "forward", "Chuyển xử lý") +
+          btn("extend", "clock", "Gia hạn") +
+          btn("duplicate", "copy", "Đánh dấu trùng") +
+          btn("close", "check", "Ghi kết quả và đóng", true));
+    return (
+      '<div class="page-header"><div>' +
       '<h2 class="tabular">Đơn số ' +
       esc(p.logNumber) +
       "</h2>" +
-      '<div class="detail-badges"><span class="badge">' +
+      '<div class="detail-badges"><span class="badge type-chip">' +
       esc(App.label("petitionType", p.type)) +
       "</span>" +
-      App.petitionBadge(st) +
-      (dup
-        ? '<span class="badge">' + App.icon("copy") + "Trùng đơn " + esc(dup.logNumber) + "</span>"
-        : "") +
+      (st === "forwarded"
+        ? App.statusBadge("noDeadline", "Đã chuyển ngoài xã")
+        : App.petitionBadge(st)) +
       "</div>" +
-      '<p class="tabular">Hạn giải quyết: <strong>' +
-      esc(App.fmtDay(p.deadline)) +
+      '<p class="tabular detail-deadline">Hạn giải quyết: <strong>' +
+      esc(App.fmtDate(p.deadline)) +
       "</strong>" +
-      (days ? " · " + esc(days) : "") +
       (p.closedDate ? " · Đã đóng hồ sơ ngày " + esc(App.fmtDate(p.closedDate)) : "") +
       "</p></div>" +
       '<div class="actions">' +
       actions +
-      "</div></div></div>"
+      "</div></div>"
     );
   }
 
@@ -137,7 +136,7 @@
     var rows = [
       ["Số vào sổ", '<span class="tabular">' + esc(p.logNumber) + "</span>"],
       ["Loại đơn", esc(App.label("petitionType", p.type))],
-      ["Ngày tiếp nhận", '<span class="tabular">' + esc(App.fmtDay(p.receivedDate)) + "</span>"],
+      ["Ngày tiếp nhận", '<span class="tabular">' + esc(App.fmtDate(p.receivedDate)) + "</span>"],
       ["Nội dung tóm tắt", esc(p.summary)],
       [
         "Người gửi",
@@ -151,7 +150,7 @@
     rows.push([
       "Hạn giải quyết",
       '<span class="tabular"><strong>' +
-        esc(App.fmtDay(p.deadline)) +
+        esc(App.fmtDate(p.deadline)) +
         '</strong></span><div class="muted small">' +
         esc(deadlineExplanation(p)) +
         "</div>",
@@ -195,7 +194,7 @@
                 " (" +
                 esc(x.by) +
                 ", " +
-                esc(App.fmtDate(x.date)) +
+                esc(App.fmtDateTime(x.at || x.date)) +
                 ")</div></li>"
               );
             })
@@ -236,10 +235,10 @@
     );
   }
 
-  /** Trả về HTML dòng thời gian xử lý (cũ trước, mới sau) với người và thời điểm. */
+  /** Trả về HTML dòng thời gian xử lý (mới trước, như ứng dụng) với người và thời điểm. */
   function timelineHtml() {
     var list = (p.history || []).slice().sort(function (a, b) {
-      return a.at < b.at ? -1 : a.at > b.at ? 1 : 0;
+      return a.at < b.at ? 1 : a.at > b.at ? -1 : 0;
     });
     return (
       '<section class="card" aria-labelledby="tl-title"><h2 class="section-title card-header" id="tl-title">Quá trình xử lý</h2>' +
@@ -252,13 +251,13 @@
                 esc(actionLabel(h.action)) +
                 "</strong>" +
                 (h.note ? '<div class="wrap-anywhere">' + esc(h.note) + "</div>" : "") +
-                '<div class="timeline-meta"><time datetime="' +
+                '<div class="timeline-meta">' +
+                esc(h.by) +
+                ' lúc <time datetime="' +
                 esc(h.at) +
                 '">' +
                 esc(App.fmtDateTime(h.at)) +
-                "</time> · " +
-                esc(h.by) +
-                "</div></li>"
+                "</time></div></li>"
               );
             })
             .join("") +
@@ -271,7 +270,22 @@
   /** Vẽ lại toàn bộ trang chi tiết từ dữ liệu hiện tại. */
   function render() {
     document.getElementById("page").innerHTML =
-      headerHtml() + '<div class="detail-grid">' + detailsHtml() + timelineHtml() + "</div>";
+      headerHtml() +
+      '<div class="detail-grid">' +
+      detailsHtml() +
+      '<div class="stack">' +
+      timelineHtml() +
+      App.filesCard(
+        p.files || [],
+        "Mỗi tệp tối đa 20 MB. Tệp của đơn thư không xóa được sau khi tải lên.",
+      ) +
+      "</div></div>";
+    App.wireFiles(function (names) {
+      p.files = (p.files || []).concat(names);
+      if (!App.store.save()) return;
+      App.toast("Đã tải tệp lên.");
+      render();
+    });
   }
 
   /* ---------------------------------------------------------------- */
@@ -579,6 +593,55 @@
    *
    * Thiếu `id` hoặc `id` không có → trạng thái "không tìm thấy" với liên kết về sổ đơn thư.
    */
+  /**
+   * Mở hộp thoại "Sửa thông tin đơn" như ứng dụng: chỉ sửa số vào sổ, nội dung tóm tắt và người
+   * gửi (đơn tố cáo không có người gửi).
+   */
+  function openEdit() {
+    var den = p.type === "denunciation";
+    TaskCommon.formDialog({
+      title: "Sửa thông tin đơn",
+      body:
+        '<p class="small muted">Chỉ sửa được số vào sổ, nội dung tóm tắt và người gửi để chữa lỗi nhập.</p>' +
+        '<div class="field"><label for="pe-log">Số vào sổ</label><input id="pe-log" required value="' +
+        esc(String(p.logNumber).split("/")[0]) +
+        '"></div>' +
+        '<div class="field"><label for="pe-summary">Nội dung tóm tắt</label><textarea id="pe-summary" required>' +
+        esc(p.summary) +
+        "</textarea></div>" +
+        (den
+          ? ""
+          : '<div class="field"><label for="pe-sender">Họ tên người gửi</label><input id="pe-sender" value="' +
+            esc(p.senderName || p.senderLabel || "") +
+            '"></div><div class="field"><label for="pe-address">Địa chỉ người gửi</label><input id="pe-address" value="' +
+            esc(p.senderAddress || "") +
+            '"></div>'),
+      onSubmit: function (dialog) {
+        var log = dialog.querySelector("#pe-log").value.trim();
+        var summary = dialog.querySelector("#pe-summary").value.trim();
+        if (!log || !summary) {
+          TaskCommon.validate(dialog, [
+            [dialog.querySelector("#pe-log"), log ? "" : "Vui lòng nhập mục này."],
+            [dialog.querySelector("#pe-summary"), summary ? "" : "Vui lòng nhập mục này."],
+          ]);
+          return false;
+        }
+        var year = String(p.logNumber).split("/")[1] || p.receivedDate.slice(0, 4);
+        p.logNumber = log.indexOf("/") < 0 ? log + "/" + year : log;
+        p.summary = summary;
+        if (!den) {
+          p.senderName = dialog.querySelector("#pe-sender").value.trim() || null;
+          p.senderLabel = null;
+          p.senderAddress = dialog.querySelector("#pe-address").value.trim() || null;
+        }
+        if (!App.store.save()) return false;
+        App.toast("Đã lưu thông tin đơn.");
+        render();
+        return true;
+      },
+    });
+  }
+
   function init() {
     document.querySelectorAll("[data-icon]").forEach(function (el) {
       el.innerHTML = App.icon(el.getAttribute("data-icon"));
@@ -607,7 +670,8 @@
       var btn = e.target.closest("[data-act]");
       if (!btn) return;
       var act = btn.dataset.act;
-      if (act === "forward") openForward();
+      if (act === "edit") openEdit();
+      else if (act === "forward") openForward();
       else if (act === "extend") openExtend();
       else if (act === "duplicate") openDuplicate();
       else if (act === "close") openClose();

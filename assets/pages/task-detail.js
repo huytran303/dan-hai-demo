@@ -3,7 +3,6 @@
   "use strict";
 
   var esc = App.esc;
-  var row = TaskCommon.dlRow;
   var task = null;
 
   /** Dựng trang chi tiết nhiệm vụ; mã không có → trạng thái "không tìm thấy". */
@@ -66,26 +65,24 @@
     return true;
   }
 
-  /** Vẽ (lại) toàn bộ trang theo dữ liệu hiện tại của nhiệm vụ. */
+  /** Vẽ (lại) toàn bộ trang theo dữ liệu hiện tại của nhiệm vụ, theo bố cục của ứng dụng. */
   function render() {
     var status = App.getTaskStatus(task);
     var days = App.daysLeftText(task);
     var done = TaskCommon.isDone(task);
-    var ext = TaskCommon.approvedExtensions(task);
+    var canExtend = !done && task.deadline && !pendingExtension();
     document.getElementById("page").innerHTML =
       '<div class="page-header"><div><h2 class="td-title">' +
       esc(task.content) +
       '</h2><div class="td-meta">' +
       App.statusBadge(status) +
-      '<span class="tabular">' +
-      (task.deadline ? "Hạn " + esc(App.fmtDate(task.deadline)) : "Không thời hạn") +
-      "</span>" +
-      (days ? '<span class="tabular">' + esc(days) + "</span>" : "") +
-      (ext ? '<span class="tabular">Đã gia hạn ' + ext + " lần</span>" : "") +
+      (task.deadline
+        ? '<span class="tabular">Hạn ' + esc(App.fmtDate(task.deadline)) + "</span>"
+        : "") +
+      (days && status !== "doneLate" ? '<span class="tabular">' + esc(days) + "</span>" : "") +
       (task.recurrence
-        ? "<span>" +
+        ? '<span class="td-rec">' +
           App.icon("repeat") +
-          " " +
           esc(App.label("recurrence", task.recurrence)) +
           "</span>"
         : "") +
@@ -94,55 +91,67 @@
       App.icon("arrow-left") +
       "Danh sách nhiệm vụ</a>" +
       (done
-        ? ""
-        : '<button type="button" class="btn btn-primary" id="submit-btn" data-requires="edit">' +
+        ? '<button type="button" class="btn" id="reopen-btn" data-requires="edit">' +
+          App.icon("rotate-ccw") +
+          "Mở lại nhiệm vụ</button>"
+        : '<button type="button" class="btn" id="progress-btn" data-requires="edit">' +
+          App.icon("pencil") +
+          "Cập nhật tiến độ</button>" +
+          (canExtend
+            ? '<button type="button" class="btn" id="ext-btn" data-requires="edit">' +
+              App.icon("calendar-plus") +
+              "Đề nghị gia hạn</button>"
+            : "") +
+          '<button type="button" class="btn btn-primary" id="submit-btn" data-requires="edit">' +
           App.icon("file-check") +
           "Nộp sản phẩm</button>") +
       "</div></div>" +
       '<div class="td-layout"><div class="stack">' +
       infoCard() +
-      (done ? deliverableCard() : "") +
-      progressCard(done) +
+      progressCard() +
       '</div><div class="stack">' +
       extensionCard(done) +
       recurrenceCard() +
-      historyCard() +
+      App.filesCard(
+        ((task.deliverable && task.deliverable.fileNames) || []).concat(task.files || []),
+      ) +
       "</div></div>";
     wire();
   }
 
-  /** Trả về HTML thẻ thông tin: nguồn giao, đơn vị, người phụ trách, ngày giao, người tạo. */
+  /** Trả về HTML một dòng giá trị; rỗng → gạch ngang như ứng dụng. */
+  function row(label, html) {
+    return (
+      "<dt>" +
+      esc(label) +
+      "</dt><dd>" +
+      (html === "" || html === null || html === undefined ? "—" : html) +
+      "</dd>"
+    );
+  }
+
+  /**
+   * Trả về HTML thẻ "Thông tin nhiệm vụ" với nút "Sửa": nguồn giao, đơn vị, người phụ trách, ngày
+   * giao, hạn, định kỳ, số lần gia hạn, tiến độ, người nhập, ngày hoàn thành, ghi chú.
+   */
   function infoCard() {
     var doc = task.documentId ? App.store.find("documents", task.documentId) : null;
-    var program = App.store.get().program;
-    var item =
-      task.programItemId && program
-        ? (program.items || []).filter(function (p) {
-            return p.id === task.programItemId;
-          })[0]
-        : null;
     var source = doc
       ? '<a href="document-detail.html?id=' +
         encodeURIComponent(doc.id) +
         '">' +
         esc(App.label("docType", doc.type)) +
-        " số " +
+        " " +
         esc(doc.number) +
-        '</a><div class="small muted">' +
-        esc(doc.summary) +
-        "</div>"
-      : item
-        ? '<a href="program.html">Chương trình công tác năm ' +
-          esc(program.year) +
-          '</a><div class="small muted">' +
-          esc(item.content) +
-          "</div>"
-        : '<span class="muted">Nhiệm vụ độc lập, không gắn văn bản</span>';
-    var prev = task.previousOccurrenceId
-      ? App.store.find("tasks", task.previousOccurrenceId)
-      : null;
+        "</a>"
+      : "";
+    var d = task.deliverable || {};
+    var pct = (task.progress || []).length ? TaskCommon.progressOf(task) : "";
     return (
-      '<section class="card" aria-labelledby="info-title"><div class="card-header"><h2 class="section-title" id="info-title">Thông tin nhiệm vụ</h2></div><dl class="dl">' +
+      '<section class="card" aria-labelledby="info-title"><div class="card-header"><h2 class="section-title" id="info-title">Thông tin nhiệm vụ</h2>' +
+      '<button type="button" class="btn btn-sm" id="edit-btn" data-requires="edit">' +
+      App.icon("pencil") +
+      'Sửa</button></div><dl class="dl">' +
       row("Nguồn giao", source) +
       row("Đơn vị chủ trì", esc(App.unitName(task.leadUnitId))) +
       row("Đơn vị phối hợp", esc(App.unitNames(task.coordinatingUnitIds))) +
@@ -150,42 +159,40 @@
       row("Ngày giao", '<span class="tabular">' + esc(App.fmtDate(task.assignedDate)) + "</span>") +
       row(
         "Hạn hoàn thành",
-        task.deadline
-          ? '<span class="tabular">' + esc(App.fmtDate(task.deadline)) + "</span>"
-          : "Không thời hạn",
+        task.deadline ? '<span class="tabular">' + esc(App.fmtDate(task.deadline)) + "</span>" : "",
       ) +
       row(
-        "Người tạo",
+        "Định kỳ",
+        esc(task.recurrence ? App.label("recurrence", task.recurrence) : "Không định kỳ"),
+      ) +
+      row("Số lần gia hạn", String(TaskCommon.approvedExtensions(task))) +
+      row("Tiến độ (%)", pct === "" ? "" : String(pct)) +
+      row(
+        "Người nhập",
         esc(task.createdBy) +
-          ' <span class="muted tabular">lúc ' +
+          ' <span class="tabular">lúc ' +
           esc(App.fmtDateTime(task.createdAt)) +
           "</span>",
       ) +
-      (task.sourceSentence
-        ? row("Câu gốc trong văn bản", '<q class="td-quote">' + esc(task.sourceSentence) + "</q>")
-        : "") +
-      (prev ? row("Kỳ trước", taskLink(prev)) : "") +
+      row(
+        "Ngày hoàn thành",
+        task.completedAt ? '<span class="tabular">' + esc(App.fmtDate(task.completedAt)) + "</span>" : "",
+      ) +
+      row("Người ghi nhận hoàn thành", esc(d.enteredBy || "")) +
+      row("Ghi chú", esc(d.note || "")) +
       "</dl></section>"
     );
   }
 
-  /** Trả về HTML thẻ tiến độ: phần trăm hiện tại và dòng thời gian các lần cập nhật. */
-  function progressCard(done) {
+  /** Trả về HTML thẻ "Lịch sử tiến độ": thanh phần trăm và các lần cập nhật, mới nhất trước. */
+  function progressCard() {
     var list = (task.progress || []).slice().reverse();
     var pct = TaskCommon.progressOf(task);
     return (
-      '<section class="card" aria-labelledby="progress-title"><div class="card-header"><h2 class="section-title" id="progress-title">Tiến độ <span class="tabular">' +
-      pct +
-      "%</span></h2>" +
-      (done
-        ? ""
-        : '<button type="button" class="btn btn-sm" id="progress-btn" data-requires="edit">' +
-          App.icon("pencil") +
-          "Cập nhật tiến độ</button>") +
-      "</div>" +
+      '<section class="card" aria-labelledby="progress-title"><div class="card-header"><h2 class="section-title" id="progress-title">Lịch sử tiến độ</h2></div>' +
       '<div class="progress td-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
       pct +
-      '" aria-labelledby="progress-title"><span style="width:' +
+      '" aria-label="Tiến độ (%)"><span style="width:' +
       pct +
       '%"></span></div>' +
       (list.length
@@ -199,78 +206,27 @@
                 (p.note ? " · " + esc(p.note) : "") +
                 '<div class="timeline-meta">' +
                 esc(p.enteredBy) +
-                " nhập lúc " +
+                " lúc " +
                 esc(App.fmtDateTime(p.at)) +
                 "</div></li>"
               );
             })
             .join("") +
           "</ol>"
-        : '<p class="muted">Chưa có lần cập nhật tiến độ nào.</p>')
+        : '<p class="muted">Chưa có dữ liệu</p>') +
+      "</section>"
     );
   }
 
-  /** Trả về HTML thẻ sản phẩm đã nộp, với nút mở lại cho người được sửa. */
-  function deliverableCard() {
-    var d = task.deliverable || {};
-    var status = App.getTaskStatus(task);
-    return (
-      '<section class="card" aria-labelledby="deliv-title"><div class="card-header"><h2 class="section-title" id="deliv-title">Sản phẩm đã nộp</h2>' +
-      '<button type="button" class="btn btn-sm" id="reopen-btn" data-requires="edit">' +
-      App.icon("rotate-ccw") +
-      'Mở lại nhiệm vụ</button></div><dl class="dl">' +
-      row(
-        "Kết quả",
-        App.statusBadge(status) + (status === "doneLate" ? " " + esc(App.daysLeftText(task)) : ""),
-      ) +
-      row(
-        "Ngày hoàn thành",
-        '<span class="tabular">' + esc(App.fmtDate(task.completedAt)) + "</span>",
-      ) +
-      row("Loại sản phẩm", esc(d.kind ? App.label("deliverableKind", d.kind) : "")) +
-      row(
-        "Tệp",
-        (d.fileNames || [])
-          .map(function (n) {
-            return '<div class="wrap-anywhere">' + App.icon("paperclip") + " " + esc(n) + "</div>";
-          })
-          .join(""),
-      ) +
-      row("Ghi chú", esc(d.note)) +
-      row(
-        "Người nộp",
-        d.enteredBy
-          ? esc(d.enteredBy) +
-              ' <span class="muted tabular">lúc ' +
-              esc(App.fmtDateTime(d.submittedAt)) +
-              "</span>"
-          : "",
-      ) +
-      "</dl></section>"
-    );
-  }
-
-  /** Trả về HTML thẻ gia hạn: số lần đã duyệt, đề nghị đang chờ với nút duyệt, danh sách. */
+  /** Trả về HTML thẻ "Lịch sử gia hạn (n)": mỗi đề nghị, người đề nghị, người quyết định, nút duyệt. */
   function extensionCard(done) {
-    var list = (task.extensions || []).slice().reverse();
-    var pending = pendingExtension();
-    var canRequest = !done && task.deadline && !pending;
+    var list = task.extensions || [];
     return (
-      '<section class="card" aria-labelledby="ext-title"><div class="card-header"><h2 class="section-title" id="ext-title">Gia hạn <span class="muted tabular">· đã duyệt ' +
-      TaskCommon.approvedExtensions(task) +
-      " lần</span></h2>" +
-      (canRequest
-        ? '<button type="button" class="btn btn-sm" id="ext-btn" data-requires="edit">' +
-          App.icon("calendar-plus") +
-          "Đề nghị gia hạn</button>"
-        : "") +
-      "</div>" +
-      '<p class="help td-gap">Văn phòng Đảng ủy vừa nhập đề nghị gia hạn thay cho đơn vị, vừa duyệt. Mỗi lần duyệt ghi tên người duyệt và thời điểm, và được đếm vào số lần gia hạn.</p>' +
-      (!task.deadline && !done
-        ? '<p class="muted">Nhiệm vụ không thời hạn nên không cần gia hạn.</p>'
-        : "") +
+      '<section class="card" aria-labelledby="ext-title"><div class="card-header"><h2 class="section-title" id="ext-title">Lịch sử gia hạn <span class="muted tabular" style="font-weight:400">(' +
+      list.length +
+      ")</span></h2></div>" +
       (list.length
-        ? '<ol class="timeline">' +
+        ? '<ul class="td-ext">' +
           list
             .map(function (x) {
               return (
@@ -278,148 +234,75 @@
                 esc(App.fmtDate(x.previousDeadline)) +
                 " → " +
                 esc(App.fmtDate(x.newDeadline)) +
-                '</strong> <span class="badge">' +
+                " · " +
                 esc(App.label("extensionStatus", x.status)) +
-                "</span><div>" +
+                "</strong><p>" +
                 esc(x.reason) +
-                '</div><div class="timeline-meta">Đề nghị: ' +
+                '</p><small class="muted tabular">' +
                 esc(x.requestedBy) +
                 " lúc " +
                 esc(App.fmtDateTime(x.requestedAt)) +
+                "</small>" +
                 (x.approvedBy
-                  ? "<br>" +
-                    (x.status === "rejected" ? "Không duyệt: " : "Duyệt: ") +
+                  ? '<small class="muted tabular">' +
                     esc(x.approvedBy) +
-                    " lúc " +
-                    esc(App.fmtDateTime(x.approvedAt))
+                    " quyết định lúc " +
+                    esc(App.fmtDateTime(x.approvedAt)) +
+                    "</small>"
                   : "") +
-                "</div>" +
-                (x.status === "pending" && !done
-                  ? '<div class="actions td-gap-top" data-requires="edit"><button type="button" class="btn btn-sm" data-ext="approve" data-id="' +
-                    esc(x.id) +
-                    '">' +
-                    App.icon("check") +
-                    "Duyệt</button>" +
+                (x.status === "pending"
+                  ? '<div class="actions" data-requires="edit">' +
+                    (done
+                      ? ""
+                      : '<button type="button" class="btn btn-sm btn-primary" data-ext="approve" data-id="' +
+                        esc(x.id) +
+                        '">Duyệt</button>') +
                     '<button type="button" class="btn btn-sm" data-ext="reject" data-id="' +
                     esc(x.id) +
-                    '">' +
-                    App.icon("x") +
-                    "Từ chối</button></div>"
+                    '">Không duyệt</button></div>'
                   : "") +
                 "</li>"
               );
             })
             .join("") +
-          "</ol>"
-        : '<p class="muted">Chưa có đề nghị gia hạn nào.</p>') +
+          "</ul>"
+        : '<p class="muted">Chưa có dữ liệu</p>') +
       "</section>"
     );
   }
 
-  /** Trả về HTML thẻ lặp lại: chế độ hiện tại, ô đổi chế độ, kỳ tiếp theo dự kiến hoặc đã tạo. */
+  /** Trả về HTML thẻ "Lặp lại": kỳ tiếp theo dự kiến hoặc đã tạo, nút dừng lặp lại. */
   function recurrenceCard() {
     var next = nextTask();
     var plan = App.nextOccurrence(task);
-    var text = "";
+    var text;
     if (next) {
       text = "<p>Kỳ tiếp theo đã được tạo: " + taskLink(next) + ".</p>";
     } else if (plan) {
       text =
         '<p class="tabular">Kỳ tiếp theo: giao ngày ' +
         esc(App.fmtDate(plan.assignedDate)) +
-        (plan.deadline ? ", hạn " + esc(App.fmtDate(plan.deadline)) : "") +
+        (plan.deadline ? ", hạn " + esc(App.fmtDate(plan.deadline)) : ", không thời hạn") +
         ". Hệ thống tự tạo kỳ này vào ngày " +
         esc(App.fmtDate(plan.assignedDate)) +
-        ", hoặc ngay khi nhiệm vụ này nộp sản phẩm.</p>";
+        ".</p>";
     } else {
-      text = '<p class="muted">Nhiệm vụ làm một lần, không lặp lại.</p>';
+      text = "<p>Nhiệm vụ làm một lần, không lặp lại.</p>";
     }
+    var prev = task.previousOccurrenceId ? App.store.find("tasks", task.previousOccurrenceId) : null;
     return (
-      '<section class="card" aria-labelledby="rec-title"><div class="card-header"><h2 class="section-title" id="rec-title">Lặp lại</h2></div>' +
-      (App.canEdit()
-        ? '<div class="field td-gap"><label for="rec-select">Chế độ lặp lại</label><select class="select" id="rec-select">' +
-          TaskCommon.recurrenceOptions(task.recurrence) +
-          "</select></div>"
-        : '<p class="td-gap">' +
-          esc(task.recurrence ? App.label("recurrence", task.recurrence) : "Không lặp lại") +
-          "</p>") +
+      '<section class="card" aria-labelledby="rec-title"><div class="card-header"><h2 class="section-title" id="rec-title">Lặp lại</h2>' +
+      (task.recurrence
+        ? '<button type="button" class="btn btn-sm btn-danger" id="rec-stop" data-requires="edit">Dừng lặp lại</button>'
+        : "") +
+      "</div>" +
+      (prev ? "<p>Kỳ trước: " + taskLink(prev) + "</p>" : "") +
       text +
       "</section>"
     );
   }
 
-  /**
-   * Trả về các sự kiện lịch sử của nhiệm vụ, mới nhất trước.
-   *
-   * Vì sao: ghép từ các bản ghi vốn đã có người và thời điểm (tạo, tiến độ, gia hạn, sản phẩm)
-   * với trường `history` cho các thay đổi khác, nên không ghi trùng một sự kiện hai lần.
-   */
-  function events() {
-    var list = [
-      { at: task.createdAt, by: task.createdBy, text: task.createdVia || "Tạo nhiệm vụ" },
-    ];
-    (task.progress || []).forEach(function (p) {
-      list.push({
-        at: p.at,
-        by: p.enteredBy,
-        text: "Cập nhật tiến độ " + p.percent + "%" + (p.note ? ": " + p.note : ""),
-      });
-    });
-    (task.extensions || []).forEach(function (x) {
-      list.push({
-        at: x.requestedAt,
-        by: x.requestedBy,
-        text: "Đề nghị gia hạn đến " + App.fmtDate(x.newDeadline),
-      });
-      if (x.approvedBy) {
-        list.push({
-          at: x.approvedAt,
-          by: x.approvedBy,
-          text:
-            (x.status === "rejected" ? "Không duyệt gia hạn đến " : "Duyệt gia hạn đến ") +
-            App.fmtDate(x.newDeadline),
-        });
-      }
-    });
-    if (task.deliverable) {
-      list.push({
-        at: task.deliverable.submittedAt,
-        by: task.deliverable.enteredBy,
-        text:
-          "Nộp sản phẩm (" +
-          App.label("deliverableKind", task.deliverable.kind) +
-          "), ngày hoàn thành " +
-          App.fmtDate(task.completedAt),
-      });
-    }
-    (task.history || []).forEach(function (h) {
-      list.push(h);
-    });
-    return list.sort(function (a, b) {
-      return (a.at || "") < (b.at || "") ? 1 : (a.at || "") > (b.at || "") ? -1 : 0;
-    });
-  }
 
-  /** Trả về HTML thẻ lịch sử thay đổi: ai làm gì, lúc nào. */
-  function historyCard() {
-    return (
-      '<section class="card" aria-labelledby="hist-title"><div class="card-header"><h2 class="section-title" id="hist-title">Lịch sử thay đổi</h2></div><ol class="timeline">' +
-      events()
-        .map(function (e) {
-          return (
-            "<li>" +
-            esc(e.text) +
-            '<div class="timeline-meta">' +
-            esc(e.by) +
-            " · " +
-            esc(App.fmtDateTime(e.at)) +
-            "</div></li>"
-          );
-        })
-        .join("") +
-      "</ol></section>"
-    );
-  }
 
   /** Gắn sự kiện cho các nút và ô vừa vẽ. */
   function wire() {
@@ -431,13 +314,17 @@
     on("ext-btn", openExtension);
     on("submit-btn", openSubmit);
     on("reopen-btn", reopen);
+    on("edit-btn", openEdit);
+    on("rec-stop", stopRecurrence);
+    App.wireFiles(function (names) {
+      task.files = (task.files || []).concat(names);
+      commit("Đã tải tệp lên.");
+    });
     document.querySelectorAll("[data-ext]").forEach(function (b) {
       b.addEventListener("click", function () {
         decideExtension(b.dataset.id, b.dataset.ext === "approve");
       });
     });
-    var rec = document.getElementById("rec-select");
-    if (rec) rec.addEventListener("change", changeRecurrence);
   }
 
   /** Mở hộp thoại cập nhật tiến độ (phần trăm và ghi chú). */
@@ -447,7 +334,7 @@
       title: "Cập nhật tiến độ",
       size: "sm",
       body:
-        '<div class="stack"><div class="field"><label for="pg-percent">Phần trăm hoàn thành <span class="req" aria-hidden="true">*</span></label>' +
+        '<div class="stack"><div class="field"><label for="pg-percent">Tiến độ (%) <span class="req" aria-hidden="true">*</span></label>' +
         '<input type="number" id="pg-percent" min="0" max="100" step="5" inputmode="numeric" value="' +
         current +
         '"><p class="help">Đạt 100% chưa phải là hoàn thành: nhiệm vụ chỉ hoàn thành khi nộp sản phẩm.</p></div>' +
@@ -483,7 +370,7 @@
     TaskCommon.formDialog({
       title: "Đề nghị gia hạn",
       size: "sm",
-      submitLabel: "Gửi đề nghị",
+      submitLabel: "Lưu",
       body:
         '<div class="stack"><p class="help">Hạn hiện tại: <span class="tabular">' +
         esc(App.fmtDate(task.deadline)) +
@@ -545,7 +432,7 @@
     commit(
       approve
         ? "Đã duyệt gia hạn. Hạn mới " + App.fmtDate(x.newDeadline) + "."
-        : "Đã từ chối đề nghị gia hạn.",
+        : "Đã ghi không duyệt đề nghị gia hạn.",
     );
   }
 
@@ -553,7 +440,7 @@
   function openSubmit() {
     TaskCommon.formDialog({
       title: "Nộp sản phẩm",
-      submitLabel: "Nộp và hoàn thành",
+      submitLabel: "Lưu",
       body:
         '<div class="stack"><p class="help">' +
         (task.deadline
@@ -562,21 +449,13 @@
             "</span>. Ngày hoàn thành sau hạn được tính là hoàn thành trễ hạn."
           : "Nhiệm vụ không thời hạn: nộp sản phẩm là hoàn thành.") +
         "</p>" +
-        '<div class="form-grid"><div class="field"><label for="dv-kind">Loại sản phẩm <span class="req" aria-hidden="true">*</span></label><select class="select" id="dv-kind">' +
-        Object.keys(App.LABELS.deliverableKind)
-          .map(function (k) {
-            return (
-              '<option value="' + k + '">' + esc(App.label("deliverableKind", k)) + "</option>"
-            );
-          })
-          .join("") +
-        "</select></div>" +
+        '<div class="form-grid">' +
         '<div class="field"><label for="dv-date">Ngày hoàn thành <span class="req" aria-hidden="true">*</span></label><input type="date" id="dv-date" max="' +
         App.TODAY +
         '" value="' +
         App.TODAY +
         '"></div>' +
-        '<div class="field span-2"><label for="dv-files">Tệp sản phẩm <span class="req" aria-hidden="true">*</span></label><input type="file" id="dv-files" multiple>' +
+        '<div class="field span-2"><label for="dv-files">Tệp đính kèm <span class="req" aria-hidden="true">*</span></label><input type="file" id="dv-files" multiple>' +
         '<p class="help">Báo cáo, văn bản đã ban hành, hoặc nhiều ảnh. Bản mẫu chỉ ghi lại tên tệp.</p></div>' +
         '<div class="field span-2"><label for="dv-note">Ghi chú</label><textarea id="dv-note" rows="3"></textarea></div></div>' +
         (task.recurrence
@@ -599,12 +478,12 @@
                 ? "Ngày hoàn thành không được sau hôm nay."
                 : "",
           ],
-          [files, files.files.length ? "" : "Chọn ít nhất một tệp sản phẩm."],
+          [files, files.files.length ? "" : "Vui lòng đính kèm ít nhất một tệp sản phẩm."],
         ]);
         if (!ok) return false;
         task.completedAt = date.value;
         task.deliverable = {
-          kind: document.getElementById("dv-kind").value,
+          kind: "report",
           fileNames: Array.prototype.map.call(files.files, function (f) {
             return f.name;
           }),
@@ -666,16 +545,42 @@
     });
   }
 
-  /** Lưu chế độ lặp lại mới và ghi vào lịch sử. */
-  function changeRecurrence(e) {
-    var value = e.target.value || null;
-    if (value === (task.recurrence || null)) return;
-    var name = function (v) {
-      return v ? App.label("recurrence", v) : "Không lặp lại";
-    };
-    TaskCommon.addHistory(task, "Đổi lặp lại: " + name(task.recurrence) + " → " + name(value));
-    task.recurrence = value;
-    commit("Đã lưu chế độ lặp lại.");
+  /** Dừng lặp lại sau khi xác nhận, như ứng dụng; các kỳ đã tạo giữ nguyên. */
+  function stopRecurrence() {
+    App.confirm({
+      title: "Dừng lặp lại",
+      message:
+        "Sau khi dừng, hệ thống không tạo kỳ mới cho nhiệm vụ này nữa và không bật lại được. Các kỳ đã tạo vẫn giữ nguyên.",
+      confirmLabel: "Dừng lặp lại",
+      danger: true,
+    }).then(function (ok) {
+      if (!ok) return;
+      TaskCommon.addHistory(task, "Dừng lặp lại");
+      task.recurrence = null;
+      commit("Đã dừng lặp lại.");
+    });
+  }
+
+  /** Mở hộp thoại "Sửa nhiệm vụ" với cùng bộ ô như trang "Thêm nhiệm vụ". */
+  function openEdit() {
+    TaskCommon.formDialog({
+      title: "Sửa nhiệm vụ",
+      body: TaskCommon.appFormHtml("et", task),
+      onSubmit: function (dialog) {
+        if (!TaskCommon.validate(dialog, TaskCommon.appFormChecks("et"))) return false;
+        var v = TaskCommon.readAppForm("et");
+        task.content = v.content;
+        task.leadUnitId = v.leadUnitId;
+        task.assignee = v.assignee;
+        task.coordinatingUnitIds = v.coordinatingUnitIds.filter(function (id) {
+          return id !== v.leadUnitId;
+        });
+        task.assignedDate = v.assignedDate;
+        task.deadline = v.deadline;
+        task.recurrence = v.recurrence;
+        return commit("Đã lưu nhiệm vụ.");
+      },
+    });
   }
 
   App.page(init);

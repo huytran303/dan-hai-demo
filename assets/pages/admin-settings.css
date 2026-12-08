@@ -15,3 +15,71 @@
 .settings-one-col {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.settings-count {
+  font-weight: 400;
+}
+
+.settings-hint {
+  padding: 12px 16px 0;
+}
+
+.table .settings-act {
+  width: 1%;
+  text-align: right;
+}
+
+.settings-error {
+  color: var(--color-danger-app);
+}
+
+.ai-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ai-tile {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--color-border-app);
+  border-radius: 8px;
+}
+
+.ai-tile strong {
+  font-size: 1.125rem;
+}
+
+.ai-tiles + p + p {
+  margin-top: 8px;
+}
+
+.backup-body {
+  display: grid;
+  gap: 12px;
+  max-width: 36rem;
+}
+
+.backup-warning {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--color-due-soon-bg-app);
+  color: var(--color-due-soon-app);
+}
+
+@media (max-width: 640px) {
+  .ai-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.table .settings-act .actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.settings-hint + div {
+  margin-top: 8px;
+}
