@@ -1,0 +1,17 @@
+/* Styles only the holidays and petition deadlines page (admin-settings.html) needs. */
+.card-header > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.card-header > div:first-child p {
+  margin-top: 4px;
+}
+
+.settings-year {
+  width: 130px;
+}
+
+.settings-one-col {
+  grid-template-columns: minmax(0, 1fr);
+}

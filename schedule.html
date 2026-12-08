@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Lịch công tác | Đảng ủy xã Đan Hải</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="assets/app.css" />
+    <link rel="stylesheet" href="assets/pages/schedule.css" />
+  </head>
+  <body data-page="schedule" data-title="Lịch công tác">
+    <main id="page">
+      <div class="page-header no-print">
+        <div>
+          <h2 id="week-title" class="tabular"></h2>
+          <p id="week-count"></p>
+        </div>
+        <div class="actions">
+          <div class="week-nav" role="group" aria-label="Chọn tuần">
+            <button type="button" class="btn" id="week-prev">Tuần trước</button>
+            <button type="button" class="btn" id="week-today">Tuần này</button>
+            <button type="button" class="btn" id="week-next">Tuần sau</button>
+          </div>
+          <button type="button" class="btn" id="print-btn">In lịch tuần</button>
+          <button type="button" class="btn btn-primary" id="add-btn" data-requires="edit">
+            Thêm lịch
+          </button>
+        </div>
+      </div>
+
+      <section class="card card-flush no-print" aria-labelledby="week-title">
+        <div id="week-table" class="week-table"></div>
+        <div id="week-list" class="week-list"></div>
+      </section>
+
+      <div id="print-doc" class="print-only print-doc"></div>
+
+      <dialog class="dialog" id="entry-dialog" aria-labelledby="entry-title" data-requires="edit">
+        <form id="entry-form" novalidate>
+          <div class="dialog-header">
+            <h2 id="entry-title">Thêm lịch công tác</h2>
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon"
+              data-dialog-close
+              aria-label="Đóng"
+              id="entry-close"
+            ></button>
+          </div>
+          <div class="dialog-body">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="f-date">Ngày <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  id="f-date"
+                  name="date"
+                  type="date"
+                  required
+                  aria-describedby="f-date-error"
+                />
+                <p id="f-date-error" class="error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="f-time"
+                  >Giờ bắt đầu <span class="req" aria-hidden="true">*</span></label
+                >
+                <input
+                  id="f-time"
+                  name="time"
+                  type="time"
+                  required
+                  aria-describedby="f-time-error"
+                />
+                <p id="f-time-error" class="error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="f-end">Giờ kết thúc</label>
+                <input
+                  id="f-end"
+                  name="endTime"
+                  type="time"
+                  aria-describedby="f-end-help f-end-error"
+                />
+                <p id="f-end-help" class="help">Không bắt buộc.</p>
+                <p id="f-end-error" class="error" hidden></p>
+              </div>
+              <div class="field span-2">
+                <label for="f-content"
+                  >Nội dung <span class="req" aria-hidden="true">*</span></label
+                >
+                <textarea
+                  id="f-content"
+                  name="content"
+                  rows="3"
+                  required
+                  autocomplete="off"
+                  aria-describedby="f-content-error"
+                ></textarea>
+                <p id="f-content-error" class="error" hidden></p>
+              </div>
+              <div class="field span-2">
+                <label for="f-chair">Chủ trì</label>
+                <input
+                  id="f-chair"
+                  name="chair"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Ví dụ: Đ/c Bí thư Đảng ủy…"
+                />
+              </div>
+              <div class="field span-2">
+                <label for="f-participants">Thành phần</label>
+                <textarea
+                  id="f-participants"
+                  name="participants"
+                  rows="2"
+                  autocomplete="off"
+                ></textarea>
+              </div>
+              <div class="field span-2">
+                <label for="f-place">Địa điểm</label>
+                <input id="f-place" name="place" type="text" autocomplete="off" />
+              </div>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <button type="button" class="btn" data-dialog-close>Hủy</button>
+            <button type="submit" class="btn btn-primary" id="entry-submit">Lưu lịch</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+    <script src="assets/data.js"></script>
+    <script src="assets/app.js"></script>
+    <script src="assets/pages/schedule.js"></script>
+  </body>
+</html>

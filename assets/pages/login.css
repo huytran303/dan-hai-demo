@@ -1,0 +1,121 @@
+/* Styles only the login page (index.html) needs. */
+.login-card {
+  width: min(440px, 100%);
+  background: var(--color-bg-app);
+  border: 1px solid var(--color-border-app);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.login-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px;
+  border-bottom: 3px solid var(--color-gold-app);
+}
+
+.login-emblem {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.login-emblem-bg {
+  fill: var(--color-brand-app);
+}
+
+.login-emblem-star {
+  fill: var(--color-gold-app);
+}
+
+.login-agency {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-brand-app);
+}
+
+.login-system {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.login-alert {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-overdue-bg-app);
+  color: var(--color-danger-app);
+  font-size: 0.9375rem;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.field .password-wrap input {
+  padding-right: 72px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  --control-h: 32px;
+}
+
+.login-submit {
+  width: 100%;
+}
+
+.login-demo {
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--color-border-app);
+  background: var(--color-surface-app);
+}
+
+.login-demo-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.login-demo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.login-demo-list .btn {
+  width: 100%;
+  justify-content: space-between;
+  white-space: normal;
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .login-identity,
+  .login-form {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .login-demo {
+    padding: 16px;
+  }
+
+  /* Keeps the toggle inside a 44px input on touch screens. */
+  .password-toggle {
+    --control-h: 36px;
+  }
+}

@@ -1,0 +1,80 @@
+/* Styles only the overview page needs. */
+.overview-stats {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+}
+
+.overview-stats .stat {
+  justify-content: space-between;
+}
+
+@media (min-width: 1200px) {
+  .overview-stats {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+.stat-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--st-fg);
+  font-weight: 500;
+}
+
+.stat-status .icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.agenda,
+.ext-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda > li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border-app);
+}
+
+.agenda > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.agenda-time {
+  font-weight: 500;
+}
+
+.agenda-body,
+.ext-list > li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agenda-body strong {
+  font-weight: 500;
+}
+
+.ext-list > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border-app);
+}
+
+.ext-list > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+@media (max-width: 640px) {
+  .agenda > li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+}

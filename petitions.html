@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Đơn thư | Đảng ủy xã Đan Hải</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="assets/app.css" />
+    <link rel="stylesheet" href="assets/pages/petitions.css" />
+  </head>
+  <body data-page="petitions" data-title="Đơn thư">
+    <main id="page">
+      <div class="page-header">
+        <div>
+          <p>
+            Sổ theo dõi khiếu nại, tố cáo, kiến nghị, phản ánh. Hạn giải quyết tính theo ngày làm
+            việc, trừ thứ Bảy, Chủ nhật và ngày nghỉ lễ do quản trị viên nhập.
+          </p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="export">Xuất Excel</button>
+          <button type="button" class="btn btn-primary" id="receive" data-requires="edit">
+            Tiếp nhận đơn
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar" role="search">
+        <div class="field field-grow">
+          <label for="f-search">Tìm kiếm</label>
+          <input
+            type="search"
+            id="f-search"
+            name="search"
+            autocomplete="off"
+            placeholder="Số vào sổ, nội dung…"
+          />
+        </div>
+        <div class="field">
+          <label for="f-type">Loại đơn</label>
+          <select class="select" id="f-type" name="type"></select>
+        </div>
+        <div class="field">
+          <label for="f-status">Tình trạng xử lý</label>
+          <select class="select" id="f-status" name="status">
+            <option value="">Tất cả</option>
+            <option value="open">Đang xử lý</option>
+            <option value="overdue">Quá hạn</option>
+            <option value="dueSoon">Đến hạn, sắp đến hạn</option>
+            <option value="duplicate">Đơn trùng</option>
+            <option value="closed">Đã đóng hồ sơ</option>
+          </select>
+        </div>
+        <div class="field field-date">
+          <label for="f-from">Tiếp nhận từ ngày</label>
+          <input type="date" id="f-from" name="from" />
+        </div>
+        <div class="field field-date">
+          <label for="f-to">Đến ngày</label>
+          <input type="date" id="f-to" name="to" />
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="f-clear">Xóa lọc</button>
+        </div>
+      </div>
+
+      <p class="muted small" id="result-count" aria-live="polite"></p>
+      <div class="card card-flush" id="table"></div>
+    </main>
+
+    <dialog
+      class="dialog"
+      id="receive-dialog"
+      aria-labelledby="receive-dialog-title"
+      data-requires="edit"
+    >
+      <form id="receive-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="receive-dialog-title">Tiếp nhận đơn</h2>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon"
+            data-dialog-close
+            aria-label="Đóng"
+            data-icon="x"
+          ></button>
+        </div>
+        <div class="dialog-body">
+          <div class="form-grid">
+            <div class="field">
+              <label for="r-log">Số vào sổ <span class="req">*</span></label>
+              <input
+                type="text"
+                id="r-log"
+                name="logNumber"
+                required
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="17/2027…"
+              />
+              <p class="help">Số trên sổ tiếp nhận đơn bằng giấy.</p>
+            </div>
+            <div class="field">
+              <label for="r-date">Ngày tiếp nhận <span class="req">*</span></label>
+              <input type="date" id="r-date" name="receivedDate" required />
+            </div>
+            <div class="field span-2">
+              <label for="r-type">Loại đơn <span class="req">*</span></label>
+              <select class="select" id="r-type" name="type" required></select>
+            </div>
+            <div class="field span-2">
+              <label for="r-summary">Nội dung tóm tắt <span class="req">*</span></label>
+              <textarea id="r-summary" name="summary" rows="3" required></textarea>
+            </div>
+            <div class="notice span-2" id="r-denunciation" hidden>
+              <span data-icon="lock"></span>
+              <p>
+                Đơn tố cáo không lưu họ tên, địa chỉ người tố cáo. Hệ thống chỉ lưu số vào sổ để đối
+                chiếu với sổ tiếp nhận bằng giấy.
+              </p>
+            </div>
+            <div class="field" data-sender>
+              <label for="r-name">Họ tên người gửi</label>
+              <input type="text" id="r-name" name="senderName" autocomplete="off" />
+            </div>
+            <div class="field" data-sender>
+              <label for="r-address">Địa chỉ người gửi</label>
+              <input
+                type="text"
+                id="r-address"
+                name="senderAddress"
+                autocomplete="off"
+                placeholder="Thôn, xã…"
+              />
+            </div>
+            <div class="field span-2">
+              <label for="r-unit">Đơn vị xử lý</label>
+              <select class="select" id="r-unit" name="handlingUnitId"></select>
+              <p class="help">Có thể để trống và chuyển xử lý sau ở trang chi tiết đơn.</p>
+            </div>
+            <div class="span-2 deadline-box" id="r-deadline-box" aria-live="polite">
+              <p class="label">Hạn giải quyết</p>
+              <p id="r-deadline-text" class="muted">Chọn loại đơn và ngày tiếp nhận để tính hạn.</p>
+              <label class="check">
+                <input type="checkbox" id="r-override" name="override" />
+                Đặt hạn khác cho đơn này
+              </label>
+              <div class="form-grid" id="r-override-fields" hidden>
+                <div class="field">
+                  <label for="r-custom">Hạn đặt riêng <span class="req">*</span></label>
+                  <input type="date" id="r-custom" name="customDeadline" />
+                </div>
+                <div class="field">
+                  <label for="r-custom-reason">Lý do <span class="req">*</span></label>
+                  <input type="text" id="r-custom-reason" name="customReason" autocomplete="off" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary">Vào sổ</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="assets/data.js"></script>
+    <script src="assets/app.js"></script>
+    <script src="assets/pages/petitions.js"></script>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+/* Styles only task-detail.html needs. */
+.td-title {
+  overflow-wrap: anywhere;
+}
+
+.td-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  color: var(--color-muted-app);
+}
+
+.td-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1023px) {
+  .td-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.td-progress {
+  margin-bottom: 16px;
+}
+
+.td-gap {
+  margin-bottom: 12px;
+}
+
+.td-gap-top {
+  margin-top: 8px;
+}
+
+.td-quote {
+  font-style: italic;
+}

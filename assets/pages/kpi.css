@@ -1,0 +1,39 @@
+/* Styles only the on-time statistics page (kpi.html) needs. */
+.kpi-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kpi-rate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.kpi-rate > span:first-child {
+  min-width: 3.5ch;
+}
+
+.kpi-rate .progress {
+  width: 72px;
+  height: 6px;
+}
+
+.kpi-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  /* Keeps the name column readable while the numbers scroll inside the table frame. */
+  #kpi-table td:first-child {
+    min-width: 160px;
+  }
+
+  .kpi-rate .progress {
+    width: 48px;
+  }
+}

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Chương trình công tác năm 2027 | Đảng ủy xã Đan Hải</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="assets/app.css" />
+    <link rel="stylesheet" href="assets/pages/program.css" />
+  </head>
+  <body data-page="program" data-title="Chương trình công tác năm 2027">
+    <main id="page">
+      <div class="page-header">
+        <div>
+          <p>
+            Các mục công việc của Ban Chấp hành Đảng bộ xã theo tháng và quý. Nhiệm vụ và lịch công
+            tác chỉ được tạo khi Văn phòng bấm nút trên từng mục, không tạo tự động.
+          </p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="history-all">Lịch sử điều chỉnh</button>
+          <button type="button" class="btn btn-primary" id="add-item" data-requires="edit">
+            Bổ sung mục
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar" role="search">
+        <div class="field field-grow">
+          <label for="f-search">Tìm kiếm</label>
+          <input
+            type="search"
+            id="f-search"
+            name="search"
+            autocomplete="off"
+            placeholder="Nội dung, ghi chú…"
+          />
+        </div>
+        <div class="field">
+          <label for="f-unit">Đơn vị chủ trì</label>
+          <select class="select" id="f-unit" name="unit"></select>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="f-clear">Xóa lọc</button>
+        </div>
+      </div>
+
+      <div class="tabs" id="view-tabs" aria-label="Cách xem">
+        <button class="tab" data-tab="month" aria-selected="true">Theo tháng</button>
+        <button class="tab" data-tab="quarter">Theo quý</button>
+      </div>
+
+      <p class="muted small" id="result-count" aria-live="polite"></p>
+      <div id="groups" class="program-groups"></div>
+    </main>
+
+    <dialog
+      class="dialog"
+      id="item-dialog"
+      aria-labelledby="item-dialog-title"
+      data-requires="edit"
+    >
+      <form id="item-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="item-dialog-title">Điều chỉnh mục</h2>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon"
+            data-dialog-close
+            aria-label="Đóng"
+            data-icon="x"
+          ></button>
+        </div>
+        <div class="dialog-body">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="i-content">Nội dung <span class="req">*</span></label>
+              <textarea id="i-content" name="content" rows="3" required></textarea>
+            </div>
+            <div class="field">
+              <label for="i-quarter">Quý <span class="req">*</span></label>
+              <select class="select" id="i-quarter" name="quarter" required>
+                <option value="1">Quý I</option>
+                <option value="2">Quý II</option>
+                <option value="3">Quý III</option>
+                <option value="4">Quý IV</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="i-month">Tháng</label>
+              <select class="select" id="i-month" name="month"></select>
+            </div>
+            <div class="field span-2">
+              <label for="i-unit">Đơn vị chủ trì <span class="req">*</span></label>
+              <select class="select" id="i-unit" name="leadUnitId" required></select>
+            </div>
+            <div class="field span-2">
+              <label for="i-note">Sản phẩm dự kiến, ghi chú</label>
+              <input type="text" id="i-note" name="note" autocomplete="off" />
+            </div>
+            <div class="field span-2">
+              <label for="i-reason">Lý do điều chỉnh <span class="req">*</span></label>
+              <textarea id="i-reason" name="reason" rows="2" required></textarea>
+              <p class="help">Lý do được lưu vào lịch sử điều chỉnh cùng người và thời điểm sửa.</p>
+            </div>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary" id="item-submit">Lưu điều chỉnh</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      class="dialog dialog-sm"
+      id="remove-dialog"
+      aria-labelledby="remove-dialog-title"
+      data-requires="edit"
+    >
+      <form id="remove-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="remove-dialog-title">Bỏ mục khỏi chương trình</h2>
+        </div>
+        <div class="dialog-body">
+          <p id="remove-content" class="wrap-anywhere"></p>
+          <p class="help form-intro">
+            Mục bị bỏ vẫn hiện trong chương trình (đánh dấu “Đã bỏ”) để giữ lịch sử; nhiệm vụ, lịch
+            đã tạo từ mục này không bị xóa.
+          </p>
+          <div class="field">
+            <label for="r-reason">Lý do <span class="req">*</span></label>
+            <textarea id="r-reason" name="reason" rows="2" required></textarea>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-danger">Bỏ mục</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      class="dialog"
+      id="task-dialog"
+      aria-labelledby="task-dialog-title"
+      data-requires="edit"
+    >
+      <form id="task-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="task-dialog-title">Tạo nhiệm vụ từ mục chương trình</h2>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon"
+            data-dialog-close
+            aria-label="Đóng"
+            data-icon="x"
+          ></button>
+        </div>
+        <div class="dialog-body">
+          <p class="help form-intro" id="task-source"></p>
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="t-content">Nội dung nhiệm vụ <span class="req">*</span></label>
+              <textarea id="t-content" name="content" rows="3" required></textarea>
+            </div>
+            <div class="field span-2">
+              <label for="t-lead">Đơn vị chủ trì <span class="req">*</span></label>
+              <select class="select" id="t-lead" name="leadUnitId" required></select>
+            </div>
+            <div class="field span-2">
+              <label for="t-coord">Đơn vị phối hợp</label>
+              <select
+                class="select"
+                id="t-coord"
+                name="coordinatingUnitIds"
+                multiple
+                data-placeholder="Không có"
+              ></select>
+            </div>
+            <div class="field">
+              <label for="t-deadline">Hạn hoàn thành <span class="req">*</span></label>
+              <input type="date" id="t-deadline" name="deadline" required />
+              <p class="help" id="t-deadline-help"></p>
+            </div>
+            <div class="field">
+              <label for="t-assignee">Người phụ trách</label>
+              <input
+                type="text"
+                id="t-assignee"
+                name="assignee"
+                autocomplete="off"
+                placeholder="Không bắt buộc…"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary">Tạo nhiệm vụ</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="history-dialog" aria-labelledby="history-dialog-title">
+      <div class="dialog-header">
+        <h2 id="history-dialog-title">Lịch sử điều chỉnh</h2>
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon"
+          data-dialog-close
+          aria-label="Đóng"
+          data-icon="x"
+        ></button>
+      </div>
+      <div class="dialog-body" id="history-body"></div>
+    </dialog>
+
+    <dialog class="dialog" id="links-dialog" aria-labelledby="links-dialog-title">
+      <div class="dialog-header">
+        <h2 id="links-dialog-title">Đã tạo từ mục này</h2>
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon"
+          data-dialog-close
+          aria-label="Đóng"
+          data-icon="x"
+        ></button>
+      </div>
+      <div class="dialog-body" id="links-body"></div>
+    </dialog>
+
+    <script src="assets/data.js"></script>
+    <script src="assets/app.js"></script>
+    <script src="assets/pages/program.js"></script>
+  </body>
+</html>

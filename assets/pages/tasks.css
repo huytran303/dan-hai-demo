@@ -1,0 +1,29 @@
+/* Styles only tasks.html needs: the quick status filter buttons. */
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-chip {
+  min-height: 32px;
+  padding: 4px 12px 4px 10px;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.status-chip:hover {
+  border-color: var(--color-muted-app);
+}
+
+.status-chip[aria-pressed="true"],
+.badge.status-chip[aria-pressed="true"] {
+  border-color: var(--color-primary-app);
+  box-shadow: inset 0 0 0 1px var(--color-primary-app);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .status-chip {
+    min-height: 44px;
+  }
+}

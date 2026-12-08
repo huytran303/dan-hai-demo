@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Chi tiết đơn thư | Đảng ủy xã Đan Hải</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="assets/app.css" />
+    <link rel="stylesheet" href="assets/pages/petitions.css" />
+  </head>
+  <body data-page="petition-detail" data-title="Chi tiết đơn thư">
+    <main id="page">
+      <p class="muted">Đang tải…</p>
+    </main>
+
+    <dialog class="dialog" id="forward-dialog" aria-labelledby="forward-title" data-requires="edit">
+      <form id="forward-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="forward-title">Chuyển xử lý</h2>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon"
+            data-dialog-close
+            aria-label="Đóng"
+            data-icon="x"
+          ></button>
+        </div>
+        <div class="dialog-body">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="fw-to">Chuyển đến <span class="req">*</span></label>
+              <select class="select" id="fw-to" name="to" required></select>
+            </div>
+            <div class="field span-2" id="fw-body-field" hidden>
+              <label for="fw-body">Tên cơ quan, đơn vị ngoài xã <span class="req">*</span></label>
+              <input
+                type="text"
+                id="fw-body"
+                name="body"
+                autocomplete="off"
+                placeholder="Thanh tra huyện…"
+              />
+            </div>
+            <div class="field">
+              <label for="fw-date">Ngày chuyển <span class="req">*</span></label>
+              <input type="date" id="fw-date" name="date" required />
+            </div>
+            <div class="field span-2">
+              <label for="fw-note">Ghi chú</label>
+              <textarea id="fw-note" name="note" rows="2"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary">Chuyển xử lý</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="extend-dialog" aria-labelledby="extend-title" data-requires="edit">
+      <form id="extend-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="extend-title">Gia hạn giải quyết</h2>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon"
+            data-dialog-close
+            aria-label="Đóng"
+            data-icon="x"
+          ></button>
+        </div>
+        <div class="dialog-body">
+          <p class="form-intro" id="ex-current"></p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="ex-date">Hạn mới <span class="req">*</span></label>
+              <input type="date" id="ex-date" name="newDeadline" required />
+              <p class="help tabular" id="ex-diff"></p>
+            </div>
+            <div class="field span-2">
+              <label for="ex-reason">Lý do gia hạn <span class="req">*</span></label>
+              <textarea id="ex-reason" name="reason" rows="2" required></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary">Gia hạn</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      class="dialog"
+      id="duplicate-dialog"
+      aria-labelledby="duplicate-title"
+      data-requires="edit"
+    >
+      <form id="duplicate-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="duplicate-title">Đánh dấu đơn trùng</h2>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon"
+            data-dialog-close
+            aria-label="Đóng"
+            data-icon="x"
+          ></button>
+        </div>
+        <div class="dialog-body">
+          <div class="notice form-intro" id="dup-denunciation" hidden>
+            <span data-icon="info"></span>
+            <p>
+              Đơn tố cáo không lưu người gửi, nên hệ thống không tự phát hiện đơn trùng. Văn phòng
+              đối chiếu nội dung và sổ giấy rồi tự chọn đơn gốc.
+            </p>
+          </div>
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="dup-of">Trùng với đơn <span class="req">*</span></label>
+              <select class="select" id="dup-of" name="of" required></select>
+              <p class="help">Chỉ liệt kê các đơn tiếp nhận trước hoặc cùng ngày với đơn này.</p>
+            </div>
+            <div class="field span-2">
+              <label for="dup-note">Ghi chú</label>
+              <textarea id="dup-note" name="note" rows="2"></textarea>
+            </div>
+            <label class="check span-2">
+              <input type="checkbox" name="close" />
+              Đóng hồ sơ đơn này, gộp vào hồ sơ đơn gốc
+            </label>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary">Đánh dấu trùng</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="close-dialog" aria-labelledby="close-title" data-requires="edit">
+      <form id="close-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="close-title">Ghi kết quả và đóng hồ sơ</h2>
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon"
+            data-dialog-close
+            aria-label="Đóng"
+            data-icon="x"
+          ></button>
+        </div>
+        <div class="dialog-body">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="cl-result">Kết quả giải quyết <span class="req">*</span></label>
+              <textarea id="cl-result" name="result" rows="3" required></textarea>
+            </div>
+            <div class="field">
+              <label for="cl-date">Ngày đóng hồ sơ <span class="req">*</span></label>
+              <input type="date" id="cl-date" name="date" required />
+            </div>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary">Đóng hồ sơ</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      class="dialog dialog-sm"
+      id="reopen-dialog"
+      aria-labelledby="reopen-title"
+      data-requires="edit"
+    >
+      <form id="reopen-form" novalidate>
+        <div class="dialog-header">
+          <h2 id="reopen-title">Mở lại hồ sơ</h2>
+        </div>
+        <div class="dialog-body">
+          <p class="help form-intro">
+            Kết quả cũ được giữ trong dòng thời gian. Hạn giải quyết giữ nguyên; gia hạn nếu cần.
+          </p>
+          <div class="field">
+            <label for="ro-reason">Lý do mở lại <span class="req">*</span></label>
+            <textarea id="ro-reason" name="reason" rows="2" required></textarea>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn-primary">Mở lại</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="assets/data.js"></script>
+    <script src="assets/app.js"></script>
+    <script src="assets/pages/petition-detail.js"></script>
+  </body>
+</html>

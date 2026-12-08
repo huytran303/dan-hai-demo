@@ -1,0 +1,100 @@
+/* Styles only extraction.html needs: the two-pane draft review. */
+.ex-reading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ex-spin {
+  width: 24px;
+  height: 24px;
+  color: var(--color-primary-app);
+  animation: ex-spin 1s linear infinite;
+}
+
+@keyframes ex-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ex-tabs {
+  display: none;
+}
+
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 150ms ease;
+}
+
+.draft.is-selected {
+  border-color: var(--color-primary-app);
+}
+
+.draft.is-discarded {
+  background: var(--color-surface-app);
+}
+
+.draft-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.draft-quote {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--color-surface-app);
+  border: 1px solid var(--color-border-app);
+  border-radius: var(--radius-control);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.draft-locate {
+  align-self: flex-start;
+  margin-top: -8px;
+}
+
+/* The second pane has no card of its own; its header aligns with the cards below it. */
+#pane-drafts > .card-header {
+  min-height: 32px;
+}
+
+.ex-confirm {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.ex-confirm-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  /* Desktop shows both panes: the locate button only matters when the source is a tab away. */
+  .draft-locate {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .ex-tabs {
+    display: flex;
+  }
+
+  .ex-split[data-show="drafts"] > #pane-source,
+  .ex-split[data-show="source"] > #pane-drafts {
+    display: none;
+  }
+}

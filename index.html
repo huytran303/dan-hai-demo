@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Đăng nhập | Đảng ủy xã Đan Hải</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+    />
+    <link rel="stylesheet" href="assets/app.css" />
+    <link rel="stylesheet" href="assets/pages/login.css" />
+  </head>
+  <body data-page="login" data-title="Đăng nhập" data-shell="none" class="login-page">
+    <main id="page" class="login-card">
+      <header class="login-identity">
+        <svg class="login-emblem" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <rect class="login-emblem-bg" width="48" height="48" rx="8" />
+          <polygon
+            class="login-emblem-star"
+            points="24,8 28.2,19.6 40.4,19.9 30.8,27.4 34.2,39.1 24,32.2 13.8,39.1 17.2,27.4 7.6,19.9 19.8,19.6"
+          />
+        </svg>
+        <div>
+          <p class="login-agency">Đảng ủy xã Đan Hải</p>
+          <h1 class="login-system">Hệ thống theo dõi nhiệm vụ</h1>
+        </div>
+      </header>
+
+      <form id="login-form" class="login-form" novalidate>
+        <p id="login-error" class="login-alert" role="alert" hidden></p>
+        <div class="field">
+          <label for="username">Tên đăng nhập</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            aria-describedby="username-error"
+          />
+          <p id="username-error" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="password">Mật khẩu</label>
+          <div class="password-wrap">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              aria-describedby="password-error"
+            />
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm password-toggle"
+              id="password-toggle"
+              aria-controls="password"
+              aria-pressed="false"
+            >
+              Hiện
+            </button>
+          </div>
+          <p id="password-error" class="error" hidden></p>
+        </div>
+        <button type="submit" class="btn btn-primary login-submit">Đăng nhập</button>
+        <p class="help">
+          Quên mật khẩu: liên hệ quản trị viên (Văn phòng Đảng ủy) để được đặt lại.
+        </p>
+      </form>
+
+      <section class="login-demo" aria-labelledby="demo-title">
+        <h2 id="demo-title" class="login-demo-title">Tài khoản dùng thử</h2>
+        <p class="help">Bấm để điền sẵn. Bản mẫu nhận mật khẩu bất kỳ.</p>
+        <ul class="login-demo-list">
+          <li>
+            <button type="button" class="btn btn-sm" data-demo-user="anh.ttm">
+              <span class="tabular">anh.ttm</span><span class="muted">Quản trị viên</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="btn btn-sm" data-demo-user="tuan.pa">
+              <span class="tabular">tuan.pa</span><span class="muted">Văn phòng Đảng ủy</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="btn btn-sm" data-demo-user="thang.nv">
+              <span class="tabular">thang.nv</span
+              ><span class="muted">Thường trực Đảng ủy (chỉ xem)</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </main>
+    <script src="assets/data.js"></script>
+    <script src="assets/app.js"></script>
+    <script src="assets/pages/login.js"></script>
+  </body>
+</html>
