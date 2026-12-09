@@ -100,6 +100,10 @@
       '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
     eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     forward: '<polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>',
+    "message-square": '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+    "maximize-2":
+      '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     "map-pin":
       '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
@@ -963,6 +967,39 @@
     getData().extractions.push(extraction);
     saveData();
     return extraction;
+  }
+
+  var USD_VND_RATE = 26200;
+
+  /**
+   * Trả về tình hình hạn mức AI của tháng demo, dùng chung cho trang Cài đặt và Trợ lý Đan Hải.
+   *
+   * Vì sao: một hạn mức cho cả cơ quan, gồm trích xuất và trợ lý (SPEC feat-assistant). Số đã
+   * dùng = chi phí các lượt trích xuất trong tháng + chi phí trợ lý mẫu của tháng.
+   *
+   * @returns `{ ceilingVnd (null = không giới hạn), usedVnd, percent, reached, month ("3/2027"),
+   *   resetsOn ("01/04/2027") }`.
+   */
+  function aiBudget() {
+    var data = getData();
+    // Older saved data has no budget block: take it from the seed without resetting the rest.
+    if (!data.aiBudget) data.aiBudget = JSON.parse(JSON.stringify(window.DEMO_SEED.aiBudget));
+    var month = TODAY.slice(0, 7);
+    var usd = (data.aiCalls || []).reduce(function (n, c) {
+      return c.at.slice(0, 7) === month ? n + c.usd : n;
+    }, 0);
+    usd += data.aiBudget.assistantUsdByMonth[month] || 0;
+    var used = Math.round(usd * USD_VND_RATE);
+    var ceiling = data.aiBudget.ceilingVnd;
+    var next = addMonths(month + "-01", 1);
+    return {
+      ceilingVnd: ceiling,
+      usedVnd: used,
+      percent: ceiling ? Math.floor((used * 100) / ceiling) : ceiling === 0 ? 100 : 0,
+      reached: ceiling !== null && used >= ceiling,
+      month: Number(month.slice(5)) + "/" + month.slice(0, 4),
+      resetsOn: fmtDate(next),
+    };
   }
 
   /* ------------------------------------------------------------------ */
@@ -1899,6 +1936,7 @@
       needs: "petitions",
     },
     { key: "kpi", href: "kpi.html", label: "Thống kê đúng hạn", icon: "chart-column" },
+    { key: "assistant", href: "assistant.html", label: "Trợ lý Đan Hải", icon: "message-square" },
     {
       key: "admin-users",
       href: "admin-users.html",
@@ -2281,6 +2319,7 @@
     nextOccurrence: nextOccurrence,
     createNextOccurrence: createNextOccurrence,
     simulateExtraction: simulateExtraction,
+    aiBudget: aiBudget,
     toast: toast,
     openDialog: openDialog,
     closeDialog: closeDialog,

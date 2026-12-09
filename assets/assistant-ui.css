@@ -1,0 +1,322 @@
+/* "Trợ lý Đan Hải": conversation component (assistant.html and the chat bubble) and the bubble. */
+.as-log {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--color-surface-app);
+}
+
+.as-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.as-conv-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.as-conv-files .file-chip {
+  background: var(--color-bg-app);
+}
+
+.as-msg-user {
+  align-self: flex-end;
+  max-width: min(80%, 640px);
+  padding: 10px 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-primary-soft-app);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.as-msg-user .as-files {
+  margin-top: 8px;
+  white-space: normal;
+}
+
+.as-msg-ai {
+  align-self: stretch;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.as-msg-ai h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.as-msg-ai ul,
+.as-msg-ai ol {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.as-msg-ai li + li {
+  margin-top: 4px;
+}
+
+.as-table {
+  display: grid;
+  gap: 8px;
+}
+
+.as-table .table-wrap {
+  border: 1px solid var(--color-border-app);
+  border-radius: var(--radius-control);
+}
+
+.as-table .table td {
+  min-width: 6rem;
+  overflow-wrap: normal;
+}
+
+.as-failed {
+  border-color: var(--color-danger-app);
+}
+
+.as-failed-text {
+  display: flex;
+  gap: 8px;
+  color: var(--color-danger-app);
+}
+
+.as-waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted-app);
+}
+
+.as-spin {
+  color: var(--color-primary-app);
+  animation: as-spin 1s linear infinite;
+}
+
+@keyframes as-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-spin {
+    animation: none;
+  }
+}
+
+.as-start {
+  margin: auto;
+  max-width: 560px;
+}
+
+.as-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.as-composer {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border-app);
+  background: var(--color-bg-app);
+}
+
+.as-composer textarea {
+  height: auto;
+  min-height: 64px;
+  max-height: 200px;
+  resize: vertical;
+}
+
+.as-composer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.as-composer-bar .as-left {
+  margin-right: auto;
+}
+
+.as-pending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.as-pending:empty {
+  display: none;
+}
+
+.as-composer .notice {
+  margin: 0;
+}
+
+.as-pick-name {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Chat bubble and its panel ---------- */
+/* Room under the last block of a page so the bubble never hides it for good. */
+.shell:has(.as-bubble-wrap) .content {
+  padding-bottom: 96px;
+}
+
+.as-bubble-wrap {
+  --as-lift: 0px;
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + var(--as-lift));
+  z-index: calc(var(--z-drawer) - 2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.as-bubble {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-primary-app);
+  color: var(--color-bg-app);
+  box-shadow: var(--shadow-popup);
+  cursor: pointer;
+}
+
+.as-bubble:hover {
+  background: var(--color-primary-hover-app);
+}
+
+.as-bubble .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.as-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 48px));
+  height: min(600px, calc(100dvh - 120px - var(--as-lift)));
+  box-shadow: var(--shadow-popup);
+}
+
+.as-panel[hidden] {
+  display: none;
+}
+
+.as-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 0 16px;
+}
+
+.as-panel-heading {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.as-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px 12px;
+  border-bottom: 1px solid var(--color-border-app);
+}
+
+.as-panel-conv {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.as-panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.as-panel .as-log {
+  padding: 12px;
+}
+
+.as-panel .as-msg-user {
+  max-width: 90%;
+}
+
+.as-panel .as-composer {
+  padding: 12px;
+}
+
+@media (max-width: 640px) {
+  .as-bubble-wrap {
+    right: 16px;
+    bottom: calc(16px + var(--as-lift));
+  }
+
+  .as-bubble-wrap.is-open {
+    inset: 0;
+    z-index: calc(var(--z-popup) - 1);
+  }
+
+  .as-bubble-wrap.is-open .as-bubble {
+    display: none;
+  }
+
+  .as-bubble-wrap.is-open .as-panel {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .as-log {
+    padding: 12px;
+  }
+
+  .as-msg-user {
+    max-width: 90%;
+  }
+
+  .as-composer {
+    gap: 6px;
+    padding: 8px 12px 12px;
+  }
+
+  .as-composer textarea {
+    min-height: 48px;
+  }
+}
+
+@media print {
+  .as-bubble-wrap {
+    display: none;
+  }
+}

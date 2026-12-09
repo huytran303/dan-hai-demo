@@ -83,3 +83,46 @@
 .settings-hint + div {
   margin-top: 8px;
 }
+
+.ai-budget {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  gap: 16px 24px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border-app);
+}
+
+.ai-budget-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ai-budget-form .field {
+  flex: 1;
+}
+
+.ai-budget-form > .btn {
+  margin-top: 24px;
+}
+
+.ai-usage {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.ai-bar.is-warning > span {
+  background: var(--color-warning-app);
+}
+
+.ai-bar.is-danger > span {
+  background: var(--color-danger-app);
+}
+
+@media (max-width: 640px) {
+  .ai-budget {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

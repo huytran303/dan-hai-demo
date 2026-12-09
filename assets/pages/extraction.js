@@ -122,7 +122,7 @@
       esc(assigned) +
       '"></div></section>' +
       '<div class="stack" id="draft-list"></div></fieldset>' +
-      (write ? '<div class="ex-confirm card" id="confirm-bar"></div>' : "") +
+      (write ? '<div class="ex-confirm card" id="confirm-bar" data-bottom-bar></div>' : "") +
       "</div></div>";
 
     var split = document.getElementById("ex-split");

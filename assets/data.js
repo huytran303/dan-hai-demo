@@ -2317,4 +2317,229 @@
       },
     ],
   };
+  /* ------------------------------------------------------------------ */
+  /* AI ceiling and assistant conversations (feat-assistant prototype)   */
+  /* ------------------------------------------------------------------ */
+
+  // One monthly ceiling for the whole agency. Assistant spend of March 2027 is set so that,
+  // with the extraction calls above, the month has used 372.000 đ of 500.000 đ (74%).
+  window.DEMO_SEED.aiBudget = {
+    ceilingVnd: 500000,
+    assistantUsdByMonth: { "2027-03": 14.124275 },
+  };
+
+  /** Trả về một cặp câu hỏi, câu trả lời ngắn (một đoạn văn) cho hội thoại mẫu. */
+  function qa(at, question, answer) {
+    return [
+      { role: "user", at: at, text: question, files: [] },
+      { role: "assistant", at: at, blocks: [{ type: "p", text: answer }] },
+    ];
+  }
+
+  var conferenceFollowUps = [
+    ["Ai phụ trách chuẩn bị hội trường?", "Văn phòng Đảng ủy chủ trì, **Chi bộ Cơ quan Ủy ban nhân dân xã** phối hợp bố trí hội trường tầng 2."],
+    ["Hạn gửi dự thảo báo cáo là ngày nào?", "Dự thảo báo cáo sơ kết gửi Văn phòng Đảng ủy **trước ngày 24/3/2027**."],
+    ["Đoàn Thanh niên được giao việc gì?", "Đoàn Thanh niên Cộng sản Hồ Chí Minh xã bố trí đoàn viên đón tiếp đại biểu và hướng dẫn chỗ ngồi."],
+    ["Có giao việc cho Hội Nông dân không?", "Tệp không giao việc riêng cho Hội Nông dân xã; hội tham gia với tư cách đại biểu dự hội nghị."],
+    ["Thời gian khai mạc là mấy giờ?", "Hội nghị khai mạc lúc **7 giờ 30 ngày 28/3/2027**."],
+    ["Số đại biểu dự kiến là bao nhiêu?", "Tệp ghi dự kiến **65 đại biểu**, gồm Ban Chấp hành Đảng bộ xã và bí thư các chi bộ trực thuộc."],
+    ["Ai trình bày báo cáo kiểm tra, giám sát?", "Ủy ban Kiểm tra Đảng ủy trình bày báo cáo kết quả kiểm tra, giám sát quý I."],
+    ["Có cần chuẩn bị tài liệu in sẵn không?", "Có. Văn phòng Đảng ủy in tài liệu và gửi đại biểu **trước 2 ngày** so với ngày khai mạc."],
+    ["Ủy ban nhân dân xã báo cáo nội dung gì?", "Ủy ban nhân dân xã báo cáo tình hình kinh tế - xã hội, quốc phòng, an ninh quý I/2027."],
+    ["Mặt trận có tham luận không?", "Ủy ban Mặt trận Tổ quốc Việt Nam xã có một tham luận về công tác chuẩn bị đại hội nhiệm kỳ 2027 - 2032."],
+    ["Ai chịu trách nhiệm âm thanh, ánh sáng?", "Tệp giao Văn phòng Đảng ủy liên hệ Trung tâm Phục vụ hành chính công xã hỗ trợ âm thanh."],
+    ["Có giao việc chụp ảnh, đưa tin không?", "Tệp không nêu việc chụp ảnh, đưa tin. Cần hỏi lại Văn phòng Đảng ủy nếu muốn giao thêm."],
+    ["Hạn đăng ký tham luận là ngày nào?", "Các đơn vị đăng ký tham luận **trước ngày 22/3/2027**."],
+    ["Có bao nhiêu chi bộ phải gửi báo cáo?", "Tất cả chi bộ trực thuộc gửi báo cáo sơ kết quý I; tệp không ghi số lượng cụ thể."],
+    ["Ai ký giấy mời?", "Giấy mời do đồng chí Phó Bí thư Thường trực Đảng ủy ký."],
+  ];
+
+  window.DEMO_SEED.assistant = {
+    conversations: [
+      {
+        id: "c01",
+        title: "Tổng hợp tiến độ nhiệm vụ quý I/2027",
+        createdAt: "2027-03-17T08:55",
+        updatedAt: "2027-03-17T09:20",
+        files: [{ name: "tien-do-nhiem-vu-quy-I-2027.xlsx" }],
+        pending: [],
+        messages: [
+          {
+            role: "user",
+            at: "2027-03-17T09:02",
+            text: "Lập bảng tổng hợp tiến độ nhiệm vụ quý I theo từng đơn vị chủ trì, ghi rõ số việc đúng hạn, trễ hạn và quá hạn.",
+            files: ["tien-do-nhiem-vu-quy-I-2027.xlsx"],
+          },
+          {
+            role: "assistant",
+            at: "2027-03-17T09:02",
+            blocks: [
+              { type: "h", text: "Tổng hợp tiến độ nhiệm vụ quý I/2027" },
+              { type: "p", text: "Tệp có **42 nhiệm vụ** giao cho 7 đơn vị chủ trì, tính đến ngày 17/3/2027. Số liệu dưới đây lấy nguyên từ trang “Tổng hợp” của tệp." },
+              {
+                type: "ul",
+                items: [
+                  "**30 nhiệm vụ** đã hoàn thành, trong đó 26 việc đúng hạn và 4 việc trễ hạn.",
+                  "**9 nhiệm vụ** đang thực hiện, chưa đến hạn.",
+                  "**3 nhiệm vụ** đã quá hạn, tập trung ở Ủy ban nhân dân xã và Chi bộ thôn Hội Thủy.",
+                ],
+              },
+              {
+                type: "table",
+                title: "Tiến độ nhiệm vụ quý I/2027 theo đơn vị chủ trì",
+                columns: ["Đơn vị chủ trì", "Được giao", "Đúng hạn", "Trễ hạn", "Đang thực hiện", "Quá hạn", "Ghi chú"],
+                rows: [
+                  ["Văn phòng Đảng ủy", "12", "10", "1", "1", "0", "Còn báo cáo sơ kết quý I"],
+                  ["Ban Xây dựng Đảng", "6", "4", "0", "2", "0", ""],
+                  ["Ủy ban Kiểm tra Đảng ủy", "4", "3", "0", "1", "0", ""],
+                  ["Ủy ban nhân dân xã", "9", "4", "2", "1", "2", "Kế hoạch phòng, chống thiên tai chưa gửi"],
+                  ["Ủy ban Mặt trận Tổ quốc Việt Nam xã", "5", "3", "1", "1", "0", ""],
+                  ["Đoàn Thanh niên Cộng sản Hồ Chí Minh xã", "3", "1", "0", "2", "0", ""],
+                  ["Chi bộ thôn Hội Thủy", "3", "1", "0", "1", "1", "Chưa nộp báo cáo đảng phí"],
+                  ["Tổng cộng", "42", "26", "4", "9", "3", ""],
+                ],
+              },
+            ],
+          },
+          {
+            role: "user",
+            at: "2027-03-17T09:20",
+            text: "Những việc nào đang quá hạn? Liệt kê nội dung và hạn.",
+            files: [],
+          },
+          {
+            role: "assistant",
+            at: "2027-03-17T09:20",
+            blocks: [
+              { type: "p", text: "Có **3 nhiệm vụ** quá hạn tính đến ngày 17/3/2027:" },
+              {
+                type: "ol",
+                items: [
+                  "**Ủy ban nhân dân xã**: xây dựng kế hoạch phòng, chống thiên tai năm 2027, hạn 10/3/2027.",
+                  "**Ủy ban nhân dân xã**: báo cáo kết quả rà soát hộ nghèo đầu năm, hạn 14/3/2027.",
+                  "**Chi bộ thôn Hội Thủy**: báo cáo thu, nộp đảng phí quý I, hạn 15/3/2027.",
+                ],
+              },
+              { type: "p", text: "Tệp không ghi lý do chậm. Nên liên hệ trực tiếp các đơn vị trên để nhắc." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "c02",
+        title: "Bảng phân công chuẩn bị hội nghị sơ kết quý I",
+        createdAt: "2027-03-16T14:05",
+        updatedAt: "2027-03-16T16:40",
+        files: [{ name: "122-CV-DU_chuan-bi-hoi-nghi.docx" }],
+        pending: [],
+        messages: [
+          {
+            role: "user",
+            at: "2027-03-16T14:10",
+            text: "Lập bảng phân công chuẩn bị hội nghị theo đơn vị.",
+            files: ["122-CV-DU_chuan-bi-hoi-nghi.docx"],
+          },
+          {
+            role: "assistant",
+            at: "2027-03-16T14:10",
+            blocks: [
+              { type: "h", text: "Phân công chuẩn bị hội nghị Ban Chấp hành Đảng bộ xã" },
+              { type: "p", text: "Công văn 122-CV/ĐU giao **5 đơn vị** chuẩn bị nội dung và điều kiện tổ chức hội nghị ngày 28/3/2027." },
+              {
+                type: "table",
+                title: "Phân công chuẩn bị hội nghị sơ kết quý I/2027",
+                columns: ["Đơn vị", "Nội dung", "Hạn"],
+                rows: [
+                  ["Văn phòng Đảng ủy", "Dự thảo báo cáo sơ kết, giấy mời, tài liệu", "24/3/2027"],
+                  ["Ủy ban nhân dân xã", "Báo cáo kinh tế - xã hội, quốc phòng, an ninh quý I", "24/3/2027"],
+                  ["Ủy ban Kiểm tra Đảng ủy", "Báo cáo kết quả kiểm tra, giám sát quý I", "24/3/2027"],
+                  ["Ủy ban Mặt trận Tổ quốc Việt Nam xã", "Tham luận về chuẩn bị đại hội", "22/3/2027"],
+                  ["Đoàn Thanh niên Cộng sản Hồ Chí Minh xã", "Đón tiếp đại biểu", "28/3/2027"],
+                ],
+              },
+            ],
+          },
+        ].concat(
+          conferenceFollowUps.reduce(function (list, pair, i) {
+            var minute = String(15 + i * 2).padStart(2, "0");
+            return list.concat(qa("2027-03-16T15:" + minute, pair[0], pair[1]));
+          }, []),
+        ),
+      },
+      {
+        id: "c03",
+        title: "Các mốc thời hạn trong kế hoạch phòng, chống thiên tai",
+        createdAt: "2027-03-15T10:12",
+        updatedAt: "2027-03-15T10:31",
+        files: [{ name: "17-KH-DU_phong-chong-thien-tai.docx" }],
+        pending: [],
+        messages: [
+          {
+            role: "user",
+            at: "2027-03-15T10:14",
+            text: "Liệt kê các mốc thời hạn trong tệp.",
+            files: ["17-KH-DU_phong-chong-thien-tai.docx"],
+          },
+          {
+            role: "assistant",
+            at: "2027-03-15T10:14",
+            blocks: [
+              { type: "p", text: "Kế hoạch 17-KH/ĐU có **4 mốc thời hạn**:" },
+              {
+                type: "table",
+                title: "Mốc thời hạn trong Kế hoạch 17-KH/ĐU",
+                columns: ["Thời hạn", "Nội dung", "Đơn vị chủ trì"],
+                rows: [
+                  ["31/3/2027", "Kiện toàn Ban Chỉ huy phòng, chống thiên tai xã", "Ủy ban nhân dân xã"],
+                  ["30/4/2027", "Rà soát phương án sơ tán dân vùng ven biển", "Ban Chỉ huy Quân sự xã"],
+                  ["15/5/2027", "Diễn tập phòng, chống thiên tai cấp xã", "Ban Chỉ huy Quân sự xã"],
+                  ["Hằng quý", "Báo cáo kết quả về Văn phòng Đảng ủy", "Các chi bộ trực thuộc"],
+                ],
+              },
+            ],
+          },
+          {
+            role: "user",
+            at: "2027-03-15T10:31",
+            text: "Đối chiếu các mốc này với Chỉ thị 03-CT/TU, mốc nào chậm hơn yêu cầu của tỉnh?",
+            files: [],
+          },
+          { role: "assistant", at: "2027-03-15T10:31", failureReason: "timeout" },
+        ],
+      },
+      {
+        id: "c04",
+        title: "Tóm tắt Nghị quyết chuyên đề kinh tế biển",
+        createdAt: "2027-03-10T15:02",
+        updatedAt: "2027-03-10T15:06",
+        files: [{ name: "02-NQ-DU_kinh-te-bien.docx" }],
+        pending: [],
+        messages: [
+          {
+            role: "user",
+            at: "2027-03-10T15:06",
+            text: "Tóm tắt văn bản này trong khoảng 5 ý.",
+            files: ["02-NQ-DU_kinh-te-bien.docx"],
+          },
+          {
+            role: "assistant",
+            at: "2027-03-10T15:06",
+            blocks: [
+              { type: "h", text: "Nghị quyết 02-NQ/ĐU về phát triển kinh tế biển" },
+              {
+                type: "ol",
+                items: [
+                  "Mục tiêu đến năm 2030: giá trị khai thác, nuôi trồng thủy sản tăng **bình quân 6% mỗi năm**.",
+                  "Hiện đại hóa đội tàu, ưu tiên tàu công suất lớn khai thác xa bờ.",
+                  "Củng cố Hợp tác xã Nghề cá Đan Hải làm đầu mối thu mua, bảo quản sản phẩm.",
+                  "Bảo vệ nguồn lợi thủy sản, xử lý nghiêm khai thác bằng chất nổ, xung điện.",
+                  "Giao Ủy ban nhân dân xã xây dựng kế hoạch thực hiện **trong quý II/2027**.",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
 })();

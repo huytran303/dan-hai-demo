@@ -200,6 +200,23 @@
       empty: { icon: "search", title: "Chưa có dữ liệu" },
     });
 
+    // "Hỏi trợ lý" on each file row: a new assistant conversation holding a copy of that file.
+    page.querySelectorAll(".file-list > li").forEach(function (li, i) {
+      var name = fileNames(doc)[i];
+      li.classList.add("doc-file-row");
+      li.insertAdjacentHTML(
+        "beforeend",
+        '<a class="btn btn-sm" href="assistant.html?doc=' +
+          encodeURIComponent(doc.id) +
+          "&file=" +
+          encodeURIComponent(name) +
+          '">' +
+          App.icon("message-square") +
+          'Hỏi trợ lý<span class="visually-hidden"> về tệp ' +
+          esc(name) +
+          "</span></a>",
+      );
+    });
     App.wireFiles(function (names) {
       doc.files = (doc.files || []).concat(names);
       if (!App.store.save()) return;

@@ -334,10 +334,17 @@
         return n + c.usd;
       }, 0);
     };
+    App.aiBudget(); // fills data.aiBudget from the seed on older saved data
+    var assistant = App.store.get().aiBudget.assistantUsdByMonth;
+    var assistantSum = function (prefix) {
+      return Object.keys(assistant).reduce(function (n, k) {
+        return k.indexOf(prefix) === 0 ? n + assistant[k] : n;
+      }, 0);
+    };
     var tiles = [
-      ["Tháng này", sum(calls.filter(function (c) { return c.at.slice(0, 7) === month; }))],
-      ["Năm nay", sum(calls.filter(function (c) { return c.at.slice(0, 4) === yearKey; }))],
-      ["Từ trước đến nay", sum(calls)],
+      ["Tháng này", sum(calls.filter(function (c) { return c.at.slice(0, 7) === month; })) + assistantSum(month)],
+      ["Năm nay", sum(calls.filter(function (c) { return c.at.slice(0, 4) === yearKey; })) + assistantSum(yearKey)],
+      ["Từ trước đến nay", sum(calls) + assistantSum("")],
     ];
     var months = {};
     calls.forEach(function (c) {
@@ -348,6 +355,10 @@
       m.tin += c.tokensIn;
       m.tout += c.tokensOut;
       m.usd += c.usd;
+    });
+    Object.keys(assistant).forEach(function (k) {
+      var m = months[k] || (months[k] = { runs: 0, docs: {}, tin: 0, tout: 0, usd: 0 });
+      m.usd += assistant[k];
     });
     var monthRows = Object.keys(months)
       .sort()
@@ -398,6 +409,7 @@
     var model = calls.length ? calls[0].model : "claude-opus-5-5";
     return (
       '<section class="card" aria-labelledby="ai-title"><div class="card-header"><h2 class="section-title" id="ai-title">Chi phí AI</h2></div>' +
+      budgetHtml() +
       '<div class="ai-tiles">' +
       tiles
         .map(function (t) {
@@ -413,7 +425,7 @@
           );
         })
         .join("") +
-      '</div><p class="small muted">Mô hình: ' +
+      '</div><p class="small muted">Chi phí gồm trích xuất và Trợ lý Đan Hải. Mô hình trích xuất: ' +
       App.esc(model) +
       '</p><p class="small muted">Số tiền là ước tính theo bảng giá ngày 03/11/2026 và tỷ giá 26.200 đồng một USD. Hóa đơn của nhà cung cấp mới là số chính thức.</p></section>' +
       '<section class="card card-flush" aria-labelledby="ai-month-title"><div class="card-header"><h2 class="section-title" id="ai-month-title">Theo tháng</h2></div>' +
@@ -429,6 +441,65 @@
       callRows +
       "</tbody></table></div></section>"
     );
+  }
+
+  /**
+   * Trả về HTML phần "Hạn mức mỗi tháng": ô nhập, nút "Lưu" và thanh đã dùng của tháng (màu cảnh
+   * báo từ 80%, màu nguy hiểm từ 100%).
+   */
+  function budgetHtml() {
+    var b = App.aiBudget();
+    var fmt = function (n) {
+      return n.toLocaleString("vi-VN");
+    };
+    var level = b.percent >= 100 ? " is-danger" : b.percent >= 80 ? " is-warning" : "";
+    return (
+      '<div class="ai-budget" id="ai-budget"><form class="ai-budget-form" id="budget-form" novalidate>' +
+      '<div class="field"><label for="f-budget">Hạn mức mỗi tháng (đ)</label>' +
+      '<input id="f-budget" inputmode="numeric" autocomplete="off" value="' +
+      (b.ceilingVnd === null ? "" : b.ceilingVnd) +
+      '" aria-describedby="f-budget-help f-budget-err">' +
+      '<p class="help" id="f-budget-help">Để trống nếu không giới hạn.</p><p class="error" id="f-budget-err" hidden></p></div>' +
+      '<button type="submit" class="btn btn-primary">Lưu</button></form>' +
+      '<div class="ai-usage"><p class="tabular"><strong>Tháng ' +
+      b.month +
+      "</strong> — " +
+      (b.ceilingVnd === null
+        ? "đã dùng " + fmt(b.usedVnd) + " đ, không giới hạn"
+        : fmt(b.usedVnd) + " / " + fmt(b.ceilingVnd) + " đ (" + b.percent + "%)") +
+      "</p>" +
+      (b.ceilingVnd === null
+        ? ""
+        : '<div class="progress ai-bar' + level + '" aria-hidden="true"><span style="width:' + Math.min(b.percent, 100) + '%"></span></div>') +
+      (b.reached
+        ? '<p class="small settings-error">Đã dùng hết hạn mức: trích xuất và Trợ lý Đan Hải tạm dừng đến ngày ' + b.resetsOn + ".</p>"
+        : "") +
+      '<p class="small muted">Hạn mức dùng chung cho cả cơ quan, gồm trích xuất và Trợ lý Đan Hải. Hệ thống kiểm tra trước mỗi lượt gọi, nên các lượt đang chạy khi chạm hạn mức vẫn được tính và tổng tháng có thể vượt hạn mức một ít.</p></div></div>'
+    );
+  }
+
+  /** Lưu hạn mức: số nguyên từ 0 đến 1.000.000.000 đồng, để trống là không giới hạn. */
+  function submitBudget(e) {
+    e.preventDefault();
+    var input = document.getElementById("f-budget");
+    var raw = input.value.replace(/[.\s]/g, "");
+    var err = document.getElementById("f-budget-err");
+    var value = raw === "" ? null : Number(raw);
+    if (value !== null && (!/^\d+$/.test(raw) || value > 1000000000)) {
+      err.textContent = "Nhập số tiền là số nguyên từ 0 đến 1.000.000.000 đồng, hoặc để trống.";
+      err.hidden = false;
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      return;
+    }
+    App.store.get().aiBudget.ceilingVnd = value;
+    if (!App.store.save()) return;
+    App.toast(value === null ? "Đã bỏ hạn mức AI." : "Đã lưu hạn mức AI.");
+    var box = document.getElementById("ai-budget");
+    box.insertAdjacentHTML("afterend", budgetHtml());
+    box.remove();
+    document.getElementById("budget-form").addEventListener("submit", submitBudget);
+    document.getElementById("f-budget").focus();
   }
 
   /** Tải các lượt gọi AI ra tệp Excel (CSV). */
@@ -535,6 +606,7 @@
       '<button type="submit" class="btn btn-primary">Lưu</button></div></form></dialog>';
 
     document.getElementById("ai-export").addEventListener("click", exportAiCalls);
+    document.getElementById("budget-form").addEventListener("submit", submitBudget);
     document.getElementById("backup-btn").addEventListener("click", function () {
       App.toast("Bản mẫu không có dữ liệu thật để sao lưu. Bản chính thức tải về tệp .tar.", "info");
     });
